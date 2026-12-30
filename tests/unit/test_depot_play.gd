@@ -222,6 +222,55 @@ func test_a_customer_buys_from_the_counter() -> void:
 	assert_true(shutter.is_open())
 
 
+func test_dispatch_from_the_board_to_the_ledger() -> void:
+	var order: Dictionary = Dispatches.ORDERS.front()
+	# Se empieza mirando el tablero, a unos pasos de las fichas.
+	_player.scripted_input = Vector2(0.0, -1.0)
+	await _frames(25)
+	_player.scripted_input = Vector2.ZERO
+	await _frames(10)
+	assert_true(_player.focused() != null, "la primera ficha está al alcance")
+	_player.interact()
+	await _frames(2)
+	assert_true(CloseUp.is_open(), "F acerca la ficha")
+	if CloseUp.is_open():
+		CloseUp.active.close()
+	var start: int = GameState.rubles
+	var counter: DepotCounter = _level.counter
+	_level.world.set_values("persiana", {"atascada": false, "abierta": true})
+	GameState.minute = 10.0 * 60.0
+	var camera: Carryable = _spawn(order.item, DepotRoom.DEAL_SPOT + Vector3.UP * 0.08)
+	camera.set_values({"price": 900})
+	await _seconds(0.8)
+	assert_eq(counter.visit.get("kind"), "recado", "la cámara llama al relojero")
+	if counter.customer == null:
+		return
+	assert_eq(counter.customer.data.id, order.client)
+	counter.customer.global_position = Station.WINDOW_SPOT
+	counter.customer.walk([Station.WINDOW_SPOT])
+	await _seconds(1.6)
+	assert_eq(counter.phase, DepotCounter.Phase.OFFERED)
+	var wad: Carryable = _items.find_item(int(counter.visit.get("wad", 0)))
+	assert_true(wad != null)
+	if wad == null:
+		return
+	assert_eq(wad.state.extra["rublos"], order.pay)
+	assert_false(Dispatches.paid(order), "sin coger el dinero no se ha cobrado")
+	wad.give_to(_player.peer_id)
+	await _frames(10)
+	assert_eq(GameState.rubles, start + int(order.pay))
+	assert_true(DispatchBoard.sheet(0).paid)
+	assert_true(Dispatches.pending(order.item).is_empty())
+	assert_eq(GameState.ledger.back().kind, "encargo")
+	var saved: Dictionary = GameState.save_state()
+	GameState.reset_for_new_game("")
+	assert_false(Dispatches.paid(order))
+	GameState.load_state(saved)
+	Dispatches.receipt(order)
+	assert_true(Dispatches.paid(order))
+	assert_eq(GameState.rubles, start + int(order.pay), "no se cobra dos veces")
+
+
 func test_a_customer_leaves_a_job_when_nothing_suits() -> void:
 	var counter: DepotCounter = _level.counter
 	_level.world.set_values("persiana", {"atascada": false, "abierta": true})

@@ -304,3 +304,27 @@ La receta de los personajes daba un archivo distinto en cada ejecución (siempre
 
 El río era el relieve plano a -6 m pintado de hielo. Ahora el relieve del río es su lecho (hasta 3,5 m bajo el hielo en el centro) y encima van, como mallas propias de la maqueta (`CityRiver`, desde `rio.json`), el agua abierta y las placas de hielo: el de orilla, el fino y los témpanos, cada uno con su grosor y su colisión. El hielo sigue a -6 m, así que lo que se pisaba se sigue pisando igual; el agua, 18 cm más abajo, no tiene colisión. Se abre el agua donde el plano ya decía que el hielo era fino (la central, los desagües, el puente hundido, la autovía) y en un canal a lo largo de la corriente, nunca en los cruces a pie, para que el río siga siendo el que cuentan el README y CIUDAD.md. El agua es opaca: lo poco hondo y el aguanieve los da el color de cada vértice (cuánto hay junto al hielo), no la profundidad que se ve a través, y así la tinta la perfila como al resto. Lo que se apoya en el río (los barcos, la vista de una cámara) toma la altura del hielo o del agua, no la del relieve.
 
+
+## D-072 · El plano original viaja dentro del juego
+
+La ciudad se usa ya en la superficie jugable. Se actualiza D-024 al incluir los datos de `data/ciudad/` en los dos perfiles de exportación. Godot conserva los PNG originales con `importer="keep"`. Así se mantiene la precisión del relieve y el editor y los ejecutables usan el mismo lector. Se puede comprobar con `godot --headless --main-pack build/linux/Tumansk.x86_64 --quit-after 10 res://scenes/surface/superficie.tscn` desde fuera de la carpeta del proyecto, ajustando la ruta al ejecutable.
+
+## D-073 · Los recados se reconocen por el dibujo y se cobran en mano
+
+Las tres pistas de la mesa son objetos de papel que también se pueden consultar durante la expedición. El dibujo muestra el aspecto del sitio. El jugador conserva su cuaderno en blanco y decide la ruta. Cada recado reserva un hueco de botín en el edificio de la pista. El anfitrión recuerda que ya colocó el objeto en el mundo de superficie y guarda el día del cobro en la partida compartida. El libro de cuentas registra el pago una vez. Las nuevas ilustraciones se generan con `tools/svg/recados.mjs` desde `make svg`.
+
+## D-074 · El sonido vuelve a formar parte del juego
+
+La prioridad de atmósfera sustituye el aplazamiento de D-061. Se conservan la tinta y el dibujo de contorno. El viento común afecta al olfato, al alcance de un ruido, al humo y a la nieve. Cada oyente calcula la oclusión y la reverberación. La radio da acceso a la mezcla, al trazo y a las ayudas de lectura. Se han creado ambientes, efectos y una pieza instrumental originales con Sound. Los recursos de ejecución están en `assets/audio` en Ogg Vorbis. Las órdenes de los saqueadores se leen por radio, sin doblaje.
+
+## D-075 · Una ciudad por capas
+
+Los portales del plano enlazan con módulos interiores en el mismo mundo de física. Los pisos se montan al acercarse a ellos. El número de niveles procede de la ficha del edificio. La huella del módulo se repite y no reproduce el volumen de cada fachada. El cambio de espacio se hace al usar la puerta. Las galerías comprimen la distancia exterior. La alternativa por el balcón requiere una cuerda y el nudo queda en la partida.
+
+## D-076 · Memoria de las expediciones
+
+El anfitrión mantiene el reloj y el estado de los grupos. Las rutas lejanas se actualizan por minuto de juego. A menos de 115 metros se usan presencia física, observaciones y órdenes de grupo. La Jauría de La Plaza conserva su controlador específico. El cuaderno pertenece a un puesto de la sesión y el expediente pertenece a la consigna. Los puestos se conservan al cambiar de escena.
+
+## D-077 · Siete nombres
+
+La historia del padre se ha concretado en una última evacuación. El itinerario pasa por ocho archivos y se cierra al regresar por la esclusa. La partida puede continuar después del desenlace. El rumbo de la hoja se mide en línea recta desde el portal si se está dentro. Se eligió esa referencia para que la brújula y la lectura del terreno sigan siendo útiles. Las pistas y este desenlace son una propuesta narrativa de la versión 0.2.

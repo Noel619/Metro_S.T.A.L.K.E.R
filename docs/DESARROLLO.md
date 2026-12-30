@@ -7,7 +7,7 @@ Cómo poner en marcha el proyecto, generar los assets y comprobar que todo funci
 1. Descarga **Godot 4.7.2** (versión estándar, no la de .NET) desde [godotengine.org](https://godotengine.org/download/windows/). Tiene que ser esa versión exacta.
 2. Descarga o clona este repositorio.
 3. Abre Godot, pulsa **Importar** y elige el archivo `project.godot`.
-4. Pulsa **F5**. Se abre **el depósito jugable** (Fase 2):
+4. Pulsa **F5**. Se abre la portada. Firma la escritura o elige Continuar. Consulta también la [guía de la versión 0.2](INVIERNO.md).
 
 | Control | Qué hace |
 |---|---|
@@ -58,7 +58,7 @@ Tumansk entera, levantada desde el plano en volúmenes sencillos para probar rec
 
 El panel de arriba dice dónde estás (sector, zona, coordenadas del plano, rumbo), qué edificio tienes delante (su id del plano, plantas, altura y lo que queda en pie, daño e incendio), qué hitos se ven desde ahí y cuánto cuesta la imagen (fps, llamadas de dibujo, triángulos, sectores detallados).
 
-Es una herramienta de desarrollo: lee `data/ciudad/` directamente (ver [D-024](DECISIONES.md)), así que funciona desde el editor, no en una build exportada. El código:
+La maqueta y el juego leen los mismos datos de `data/ciudad/`. En Windows y Linux, los filtros de `export_presets.cfg` incluyen los tres JSON y los cinco PNG originales. Sus archivos `.png.import` usan `keep` para que el relieve conserve los 16 bits. No añadas `.gdignore` a la carpeta porque la excluiría del paquete (D-072).
 
 | Archivo | Qué hace |
 |---|---|
@@ -168,7 +168,10 @@ Solo hacen falta para cambiar recetas o generadores.
 | `make assets` | Regenera texturas, ilustraciones y modelos |
 | `make models` | Solo los modelos (`tools/blender/recipes/`) |
 | `make import` | Importa los recursos en Godot |
-| `make test` | Tests unitarios, sin pantalla |
+| `make test` | Pruebas sin pantalla a paso fijo, con un proceso independiente por archivo y comprobación de errores al salir |
+| `bash tools/test_game.sh test_story.gd` | Comprobar la campaña y la escalera a pie |
+| `godot --headless --fixed-fps 60 -s tests/portals.gd` | Comprobar el alcance de portales, notas y taquillas |
+| `bash tools/test_four.sh` | Comprobar los cuatro puestos, el lote compartido y el retorno al metro |
 | `make test-net` | Pruebas de red: un anfitrión y un invitado en la misma máquina (la caja de la Fase 0 y el depósito) |
 | `make lint` | Revisa el estilo del código GDScript |
 | `make capture` | Capturas de las escenas de revisión en `capturas/` |
@@ -324,7 +327,7 @@ CAPTURE_ARGS="--call=VisorEstilo:_load:3 --call=DioramaPatio:set_hour:18.75 --ca
 
 ## Cooperativo
 
-El juego arranca siempre como anfitrión sin invitados (`NetSession`). `make test-net` lanza dos pruebas con un anfitrión y un invitado en la misma máquina:
+El juego arranca siempre como anfitrión sin invitados (`NetSession`). `make test-net` lanza pruebas con un anfitrión y un invitado en la misma máquina:
 
 - **caja**: el invitado ve moverse la caja de "Hola, Tumansk".
 - **deposito**: el invitado entra en el depósito, recibe su jugador y los 28 objetos, anda, coge una lata, se la lleva y la suelta; coge la escoba y barre una mancha de polvo; el anfitrión abre el mostrador y hace venir al relojero, y el invitado coge los billetes que deja por un despertador. El anfitrión comprueba que lo ve andar y llevar cosas, que la mancha está limpia y que la venta está apuntada; el invitado, que le llegan la mancha limpia y el dinero.

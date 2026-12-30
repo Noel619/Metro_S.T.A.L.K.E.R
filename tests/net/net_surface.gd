@@ -234,7 +234,7 @@ func _open_kiosk(me: Node) -> bool:
 	return await _until(func() -> bool: return me.held_item() == null, "no suelta la palanca")
 
 
-## Entra en el quiosco y coge lo primero que encuentra.
+## Entra en el quiosco y coge la cámara del recado.
 func _take_loot(me: Node) -> bool:
 	var building: Dictionary = _level.city.buildings_by_id[KIOSK]
 	var center: Vector3 = Vector3(
@@ -245,7 +245,10 @@ func _take_loot(me: Node) -> bool:
 	var settled: Callable = func() -> bool:
 		for item: Node in _level.items.items():
 			var body: Node3D = item.get_parent()
-			if body.global_position.distance_to(center) < 3.5 and item.state.data.id != &"palanca":
+			if (
+				body.global_position.distance_to(center) < 3.5
+				and item.state.data.id == &"camara_fotos"
+			):
 				found[0] = item
 				return true
 		return false

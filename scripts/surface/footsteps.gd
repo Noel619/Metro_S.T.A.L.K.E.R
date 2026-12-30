@@ -152,6 +152,7 @@ func _make(where: Vector3, radius: float, kind: StringName, strength: float) -> 
 		var stimuli: Stimuli = Stimuli.find(get_tree())
 		if stimuli != null:
 			stimuli.make_noise(where, radius, kind, _player.peer_id, false)
+	Soundscape.sound(get_tree(), where, radius, kind, last_ground)
 	var ripples: InkRipples = InkRipples.find(get_tree())
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if ripples == null or camera == null:

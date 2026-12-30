@@ -17,11 +17,21 @@ func _run() -> void:
 	await process_frame
 	var total: int = 0
 	var failed: int = 0
-	for file_name: String in _test_files():
+	# Se comprueba la carga antes de contar pruebas. Se mantienen los scripts
+	# vivos durante la ejecución para no recargar sus dependencias entre escenas.
+	var suites: Dictionary = {}
+	for name: String in _test_files():
+		var suite := load(UNIT_DIR + name) as GDScript
+		if suite == null or not suite.can_instantiate():
+			push_error("No se puede cargar " + name)
+			quit(1)
+			return
+		suites[name] = suite
+	for file_name: String in suites:
 		# Lo que un archivo deja colgado de la raíz (la ciudad de los tests de la maqueta, que
 		# se levanta una vez para todos) se quita al acabar, para que no estorbe a los demás.
 		var present: Array[Node] = root.get_children()
-		var script: GDScript = load(UNIT_DIR + file_name)
+		var script: GDScript = suites[file_name]
 		for method: Dictionary in script.get_script_method_list():
 			var test_name: String = method["name"]
 			if not test_name.begins_with("test_"):
@@ -46,6 +56,8 @@ func _run() -> void:
 			if not present.has(child):
 				child.free()
 		await physics_frame
+	suites.clear()
+	await process_frame
 	print("\n%d tests, %d fallos." % [total, failed])
 	quit(1 if failed > 0 else 0)
 

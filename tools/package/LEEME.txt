@@ -1,0 +1,142 @@
+TUMANSK   /   Siete nombres
+Versión de desarrollo 0.2.12 para PC de 64 bits · Godot 4.7.2
+
+Elige la versión portátil o el instalador. En la portátil de Windows
+descomprime y abre Tumansk.exe. En Linux ejecuta ./Tumansk.x86_64 o usa
+el paquete .deb y abre Tumansk desde el menú de juegos. Requiere Vulkan.
+
+La pizarra del bar recoge las llegadas del día. F1 muestra los controles.
+En F2 > Lectura y gráficos puedes apagar las indicaciones de proximidad,
+las conversaciones de fondo y las ondas. La ayuda se abre a petición.
+
+Acércate y pulsa H para conversar. Elige con el ratón o con los números.
+F7 abre el libro del andén. 1 muestra las llegadas, 2 los recados y 3 los
+conocidos. Esc cierra. El reloj sigue en marcha. En el bar entre el comedor
+y la enfermería puedes conocer a los viajeros unos 22 minutos tras su llegada.
+
+Cruza los arcos frente a la consigna. Mira las placas pequeñas y pulsa
+F con las manos libres para usar los servicios del andén. El taller y
+la central están al este. La guardia y la reserva, al oeste. Las ayudas
+al dormitorio y a la enfermería se ven al día siguiente. El reparto y
+la caja se comparten en cooperativo.
+
+Pregunta a Sasha o Lev qué se oye por la radio. Desde la plaza puedes
+observar viajeros y patrullas. Si te dan el alto, busca un muro y aléjate.
+Los dos tiradores pueden disparar. Venda las heridas para parar la hemorragia.
+
+Zoya lleva una bolsa con una cruz. Cuando regrese, búscala en el bar o en
+la segunda cama de la enfermería y pulsa H para preguntarle por el viaje.
+Las cajas de ampollas que deja en la estantería cubren consultas gratuitas.
+
+Busca a Matvéi y Yegor en el bar y a Semyón y Klim en el taller cuando
+vuelvan de la calle. Para ofrecer una venda limpia, llévala en la mano
+y habla con el viajero con H. Pregunta por ella tras la próxima salida.
+
+Si dos patrullas intercambian disparos, vigila los flancos. Otra banda
+puede sumarse al combate. Las tablas de los portales reforzados te cubren
+a los lados, pero el centro de la entrada queda expuesto.
+
+En la superficie observa a las cornejas. El ruido o un perro pueden
+espantarlas. Si la Jauría te pierde de vista, cambia de dirección
+a cubierto y ten en cuenta el viento y el rastro que dejas.
+
+Abre «Amenazas en 3D» en la portada para ver a los siete enemigos.
+Arrastra para girar el modelo y usa la rueda para acercarte. A y D
+cambian de ficha. Las flechas arriba y abajo reproducen otra acción.
+F alterna entre acción y reposo, espacio pausa y R centra.
+Q y E giran el modelo. + y - cambian el zoom. Esc vuelve a la portada.
+
+Firma la escritura para empezar. Firmar otra vez reemplaza la partida.
+F2 abre la radio con los ajustes y la opción de guardar y salir.
+El mundo sigue en marcha al leer las notas y usar la radio.
+F6 abre las indicaciones del primer turno en el depósito.
+
+LA PRIMERA SALIDA
+
+1. Pulsa J y lee «El último carrete». A y D o la rueda pasan las hojas.
+   J cierra el recado. El reloj sigue corriendo mientras lees.
+2. Recoge la palanca del banco de trabajo con F. Pulsa I para guardarla.
+   La reja al fondo del pasillo abre de 7 a 20 h. Sube las escaleras.
+3. Gira el volante de la compuerta trazando círculos con el ratón.
+   Busca el quiosco del dibujo al norte de La Plaza, el más cercano al metro.
+   Usa la palanca en la puerta trasera. Mantén el botón izquierdo para trabajar.
+4. Guarda la cámara en la mochila. Para bajar, volved todos a la esclusa
+   del metro y cerrad la compuerta desde dentro.
+5. Abre la persiana del depósito entre las 9 y las 19 h. Deja la cámara
+   en el mostrador y espera a Lev. Recoge los billetes con F. Comprueba
+   el sello de pago en la ficha. Los recados no caducan.
+6. Duerme para guardar la partida. Si mueres, pierdes la partida.
+
+CONTROLES
+
+WASD para andar, ratón para mirar, F para coger, soltar o usar.
+Botón izquierdo para trabajar, botón derecho para examinar.
+Al soltar el botón derecho, el objeto vuelve a su posición de transporte.
+Para desatascar la persiana, sujeta la palanca, apunta a las lamas y
+mantén el botón izquierdo. Tira del ratón hacia abajo varias veces.
+I abre la mochila con las manos vacías. 1, 2 y 3 usan el cinturón.
+Las herramientas largas van a la izquierda. La máscara y la cuerda se
+sujetan a la derecha. Una cincha inferior admite un solo bulto. Si la
+sujeción está ocupada, conservas el objeto en la mano. Haz clic sobre
+la pieza para soltarla. Todo el equipo sigue pesando.
+En la mochila, arrastra para mover y usa el botón derecho para girar.
+Haz clic izquierdo para sacar un objeto. Esc o I cierran la mochila.
+Tab abre el cuaderno. J muestra los recados de la consigna.
+En la superficie, C para agacharte, Mayús para correr, Q y E para asomarte,
+T para la linterna y mantén R para mirar el reloj. En la manga, F indica
+el tiempo de filtro y D la dosis acumulada. Un guion indica máscara quitada.
+La aguja del dosímetro reacciona tanto al terreno como a objetos cercanos.
+
+SIETE NOMBRES
+
+P abre el expediente de tu padre. Sigue el rumbo de la última página.
+En el portal verde de Mineros 7 pulsa F. Busca el tablón del fondo,
+lee la pista y vuelve por la puerta con el rótulo SALIDA.
+En el primer piso, F junto a la puerta del balcón ata una cuerda
+de la mochila. Así podrás regresar por la fachada.
+V escucha con estetoscopio o sella la trampilla con martillo y clavos.
+H oculta el objeto de la mano en el edificio. H sin llevar nada
+lo devuelve a la mochila. M pone o quita la máscara. Guarda filtros
+en la mochila. G usa pastillas antirradiación.
+B en el depósito abre las reformas. Usa las flechas y Enter.
+B sobre una página del cuaderno cuelga una copia. Tab en las reformas
+permite ver el tablero compartido.
+
+RED LOCAL
+
+F9 abre la sesión del anfitrión en el depósito. Cada invitado elige
+«Unirse por red» e introduce la IP del anfitrión. Se usa UDP 24680.
+Usa la misma versión en todos los equipos. Volved juntos por la esclusa.
+El anfitrión guarda la partida. El cooperativo sigue en pruebas.
+
+La desinstalación conserva la partida y los ajustes.
+Los avisos del motor y de las tipografías están en Licencias.
+
+HUELLAS DE LA EVACUACIÓN
+
+Busca el rótulo de la planta baja. La flecha a la izquierda o al fondo
+te lleva a las salas de 85 edificios. En Mineros 7 busca el supermercado.
+En el hotel y el hospital aléjate de las rejillas si oyes golpes.
+
+Pulsa F para leer los textos del mostrador. Hay nueve relatos de barrio
+y diez notas propias de edificios. Parte del botín está en las salas.
+Una llamada puede repetirse idéntica aunque cambies de posición. Si toses por el
+aire, te podrán oír. En los rellanos, busca la flecha junto al muro
+de la escalera y rodea la caja de escalera para seguir subiendo.
+
+En los colectores, mantente en la banda seca para hacer menos ruido.
+El Llamador puede imitar el chapoteo de tus pasos. En la calle, usa
+la navaja para cortar el alambre de las latas sin alertar a la patrulla.
+
+AJUSTES Y DIAGNÓSTICO
+
+En F2, Lectura y gráficos permite cambiar doce teclas, estabilizar la
+cámara y la linterna, suavizar el trazo, elegir subtítulos y ajustar
+el escalado. Al asignar una tecla ocupada se intercambian las acciones.
+Los rótulos del mundo siguen mostrando las teclas de fábrica.
+
+F8 registra las muestras cada cinco segundos mientras esté encendido.
+Guarda rendimiento.csv junto a la partida, en la carpeta de usuario
+de Godot. En Windows abre %APPDATA%\Godot\app_userdata\Tumansk
+y en Linux ~/.local/share/godot/app_userdata/Tumansk. El archivo se
+queda en ese equipo. F8 también apaga la medición.

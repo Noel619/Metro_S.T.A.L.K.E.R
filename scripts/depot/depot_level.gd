@@ -1,7 +1,7 @@
 class_name DepotLevel
 extends Node3D
-## El depósito jugable (Fase 2): la antigua consigna de la estación y el trozo
-## de pasillo que se recorre (docs/DEPOSITO.md).
+## El depósito jugable (Fase 2): la consigna, el pasillo comercial, el andén
+## habitado y los túneles de servicio (docs/DEPOSITO.md).
 ##
 ## Monta el local ([DepotRoom]), el pasillo ([Station]), el estado de sus cosas
 ## ([DepotWorld]) y los sistemas: el primer día ([DepotChores]), procesar lo que
@@ -11,8 +11,7 @@ extends Node3D
 ## solitario eres tú, sin invitados.
 ##
 ## Si hay una partida guardada, sigue donde se quedó; si no, empieza el primer
-## día. Mientras no existan el menú y la firma de la escritura (Fase 5), la
-## partida se abre con argumentos (después de "--") o con teclas de desarrollo:
+## día. También se puede omitir la portada mediante argumentos después de "--".
 ##   --chica            juegas con la chica (por defecto, el chico)
 ##   --nueva            empiezas de cero aunque haya una partida guardada
 ##   --host             abres la partida a otros jugadores (F9)
@@ -21,15 +20,9 @@ extends Node3D
 const FLOOR: float = DepotRoom.FLOOR
 ## Donde aparece cada jugador: junto al catre, como al despertar.
 const SPAWN_POINTS: Array[Vector3] = DepotDay.WAKE_SPOTS
-const HELP: String = (
-	"WASD andar · F coger, soltar y usar · botón izquierdo (mantener): trabajar con lo que llevas"
-	+ " · botón derecho: acercar y girar · rueda: precio y billetes\n"
-	+ "F9 abrir la partida · F10 unirse a una partida de esta máquina · F1 ocultar"
-	+ " · Esc soltar el ratón"
-)
-
 ## Seguir la partida guardada si la hay (los tests lo apagan).
 static var continue_saved: bool = true
+static var join_from_menu: String = ""
 
 var items: WorldItems
 var room: DepotRoom
@@ -46,7 +39,7 @@ var _sync: LevelSync
 var _players: Node3D
 var _player_spawner: MultiplayerSpawner
 var _variant: String = "chico"
-var _label: Label
+var _help: FieldHelp
 
 
 func _ready() -> void:
@@ -55,7 +48,8 @@ func _ready() -> void:
 	add_child(_sync)
 	StyleDirector.set_zone(StyleDirector.ZONE_DEPOT, true)
 	_variant = GameState.protagonist
-	var join_address: String = ""
+	var join_address: String = join_from_menu
+	join_from_menu = ""
 	var open_to_others: bool = false
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--chica":
@@ -89,16 +83,21 @@ func _ready() -> void:
 	_players.add_child(_player_spawner)
 	_player_spawner.spawn_path = _player_spawner.get_path_to(_players)
 	_add_help()
+	add_child(Soundscape.new())
+	add_child(FrontDesk.new())
+	add_child(Improvements.new())
 	EventBus.game_over.connect(_on_game_over)
 	NetSession.joined.connect(_on_joined)
 	NetSession.peer_left.connect(_on_peer_left)
 	NetSession.ended.connect(_on_session_ended)
+	NetSession.join_failed.connect(_on_session_ended)
 	if NetSession.mode == NetSession.Mode.CLIENT:
 		# Ya estaba conectado: se vuelve de la superficie con el anfitrión.
 		_sync.report({"variant": _variant})
 		return
 	if not join_address.is_empty():
-		NetSession.join(join_address)
+		if NetSession.join(join_address) != OK:
+			_on_session_ended()
 		return
 	if open_to_others and NetSession.mode == NetSession.Mode.SOLO:
 		NetSession.host()
@@ -106,12 +105,18 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if FrontDesk.inspecting:
+		return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
 	match key.keycode:
+		KEY_F6:
+			CloseUp.open(get_tree(), chores.manual())
+		KEY_P:
+			Archive.read(get_tree())
 		KEY_F1:
-			_label.visible = not _label.visible
+			_help.toggle()
 		KEY_F9:
 			if NetSession.mode == NetSession.Mode.SOLO:
 				NetSession.host()
@@ -154,6 +159,14 @@ func _start_as_host() -> void:
 	GameState.clock_running = true
 	GameState.push()
 	_spawn_player(multiplayer.get_unique_id(), _variant, returning)
+	if not loaded:
+		# Al empezar la historia, mira el tablero por encima de la caja del padre.
+		# Tras dormir se sigue despertando junto al catre.
+		var me: Player = local_player()
+		if me != null:
+			me.position = Vector3(1.60, 0.03, -1.02)
+			me.rotation.y = -0.38
+			me.head_pitch = -0.105
 	for peer: int in _sync.infos:
 		_spawn_player(
 			peer, String((_sync.infos[peer] as Dictionary).get("variant", "chico")), returning
@@ -162,6 +175,9 @@ func _start_as_host() -> void:
 		_sync.peer_ready.connect(_on_peer_ready)
 	if returning:
 		_give_back_what_they_carried.call_deferred()
+		if Archive.recover("casa"):
+			SaveSystem.save_game()
+			Archive.read(get_tree())
 	Sortie.arrived()
 
 
@@ -247,7 +263,7 @@ func _build_systems() -> void:
 func _spawn_player(peer: int, variant: String, at_the_stairs: bool = false) -> void:
 	if Player.find(get_tree(), peer) != null or players().size() >= NetSession.MAX_PLAYERS:
 		return
-	var slot: int = _free_slot()
+	var slot: int = Sortie.slots.get(peer, _free_slot())
 	_player_spawner.spawn(
 		{"peer": peer, "variant": variant, "slot": slot, "escalera": at_the_stairs}
 	)
@@ -287,14 +303,17 @@ func _on_peer_left(peer: int) -> void:
 	if player == null:
 		return
 	if player.held_item() != null:
-		player.held_item().request_drop()
+		player.held_item().force_drop()
 	player.queue_free()
 
 
-## Se ha cortado la conexión: vuelta a una partida en solitario.
+## Al perder la conexión el equipo vuelve a la portada sin tocar su partida.
 func _on_session_ended() -> void:
-	_clear_world()
-	_start_as_host.call_deferred()
+	if DisplayServer.get_name() != "headless":
+		FrontDesk.connection_lost(get_tree())
+	else:
+		_clear_world()
+		_start_as_host.call_deferred()
 
 
 func _clear_world() -> void:
@@ -316,14 +335,15 @@ func _stock() -> void:
 	var on_racks: Array[Array] = [
 		[&"lata_conserva", 0, -0.6, 3],
 		[&"lata_conserva", 0, -0.45, 3],
-		[&"botella_marron", 0, 0.3, 2],
-		[&"botella_verde", 0, 0.5, 2],
 		[&"cubo", 1, 0.5, 0],
 		[&"botella_verde", 2, -0.5, 1],
 		[&"lata_conserva", 2, 0.4, 3],
 	]
 	for entry: Array in on_racks:
 		_item(entry[0], _on_rack(entry[1], entry[2], entry[3]), 90.0 + rng.randf_range(-6.0, 6.0))
+	# En la mesa y junto al equipo quedan las botellas de la última salida.
+	_item(&"botella_marron", Vector3(2.97, 0.81, -3.39), 15.0)
+	_item(&"botella_verde", Vector3(2.87, 0.81, -3.32), -20.0)
 	# Las cajas del antiguo dueño, cerradas, con lo suyo dentro.
 	_box(
 		&"caja_carton",
@@ -438,16 +458,6 @@ func _item(item_id: StringName, where: Vector3, yaw: float = 0.0, lean: float = 
 
 
 func _add_help() -> void:
-	var layer: CanvasLayer = CanvasLayer.new()
-	layer.name = "Ayuda"
-	add_child(layer)
-	_label = Label.new()
-	_label.text = HELP
-	_label.position = Vector2(24, 16)
-	_label.add_theme_color_override("font_color", Color("#f2e6cf"))
-	_label.add_theme_color_override("font_outline_color", Color("#1b1a22"))
-	_label.add_theme_constant_override("outline_size", 6)
-	layer.add_child(_label)
-	_label.visible = (
-		DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--sin-ayuda")
-	)
+	_help = FieldHelp.new()
+	add_child(_help)
+	_help.setup(false)

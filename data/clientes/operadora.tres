@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CustomerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/depot/customer_data.gd" id="1_cliente"]
+
+[resource]
+script = ExtResource("1_cliente")
+id = &"operadora"
+signature = "Irina, telegrafista"
+variant = "vendedora"
+cloth_color = Color(0.25, 0.37, 0.33, 1)
+wants_categories = Array[int]([3])
+wants_items = Array[StringName]([&"acumulador"])
+buy_factor = 1.12
+sells = Array[StringName]([&"filtro"])
+sell_factor = 1.15
+buy_note = "Un acumulador de radio."
+sell_note = "Me quedan pocas.\nSon %d rublos."
+job_item = &"acumulador"
+job_text = "Un acumulador de radio"
+job_pay = 92
+job_days = 5
+job_hint = "El refugio de defensa civil"

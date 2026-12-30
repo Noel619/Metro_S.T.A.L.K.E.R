@@ -23,6 +23,7 @@ extends CharacterBody3D
 ## de lo que las manos pueden seguirlo. Tampoco se anda a través de ello: si
 ## choca con una pared, el jugador se para (o se desliza a lo largo de ella).
 
+const CarryPose = preload("res://scripts/actors/carry_pose.gd")
 const GROUP: StringName = &"players"
 const WALK_SPEED: float = 2.3
 const ACCELERATION: float = 10.0
@@ -111,9 +112,6 @@ const WORK_RANGE_SLACK: float = 0.6
 const WORK_SWAY: float = 0.16
 const SWAY_PER_PIXEL: float = 0.0016
 const SWAY_RETURN: float = 6.0
-## Lo que mide una herramienta para trabajar girándola en las manos (la
-## escoba); las cortas se acercan enteras a lo que se trabaja.
-const LONG_TOOL: float = 0.6
 ## Lo que se puede ajustar con la rueda mientras se lleva (el precio de una
 ## etiqueta, los billetes de un fajo).
 const ADJUSTABLE: Array[StringName] = [&"etiqueta", &"billetes", &"tiza"]
@@ -121,6 +119,7 @@ const ADJUSTABLE: Array[StringName] = [&"etiqueta", &"billetes", &"tiza"]
 const HUNGRY_SPEED: float = 0.8
 const HUNGRY_TREMBLE: float = 0.006
 
+var carry_pose: CarryPose
 var peer_id: int = 1
 var variant: String = "chico"
 var slot: int = 0
@@ -312,6 +311,8 @@ func _exit_tree() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if FrontDesk.inspecting or condition.dead:
+		return
 	if not is_local() or CloseUp.is_open() or LockpickView.is_open() or NotebookView.is_open():
 		return
 	var wheel: InputEventMouseButton = event as InputEventMouseButton
@@ -346,6 +347,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_jump_queued = true
 	elif event.is_action_pressed(&"backpack"):
 		_use_backpack()
+	elif event.is_action_pressed(&"dispatches") and _backpack_view == null and not pack.is_busy():
+		DispatchBoard.read(get_tree())
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"notebook"):
 		notebook.toggle(_camera)
 	elif event.is_action_pressed(&"pause") and DisplayServer.get_name() != "headless":
@@ -359,7 +363,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if is_local():
-		var reading: bool = CloseUp.is_open() or NotebookView.is_open()
+		var reading := (
+			CloseUp.is_open() or NotebookView.is_open() or condition.dead or FrontDesk.inspecting
+		)
 		var looking: bool = optics != null and optics.looking_through()
 		inspecting = (
 			_held != null
@@ -374,6 +380,8 @@ func _process(delta: float) -> void:
 			and not reading
 		)
 		_update_work(delta, pressing)
+		if carry_pose != null:
+			carry_pose.update(self, delta)
 		_chalk.update(self, delta, pressing and _backpack_view == null)
 		_throw.update(self, delta, pressing and _backpack_view == null and not _chalk.aiming)
 		var pad: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
@@ -405,7 +413,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_local():
+	if not is_local() or condition.dead:
 		return
 	if _moves.mantling():
 		_moves.step_mantle(self, delta)
@@ -606,7 +614,10 @@ func hunger_slowdown() -> float:
 ## Los kilos que lleva encima: lo de las manos, la mochila y el cinturón.
 func carried_weight() -> float:
 	var hands: float = _held.state.data.weight if _held != null else 0.0
-	return hands + (pack.weight() if pack != null else 0.0)
+	return (
+		(hands + (pack.weight() if pack != null else 0.0))
+		* (.8 if not surface_rules and Improvements.owns(5) else 1.0)
+	)
 
 
 ## I: con algo en la mano, se guarda; si no, se abre la mochila (en la superficie,
@@ -627,6 +638,14 @@ func _use_backpack() -> void:
 
 
 func _open_backpack() -> void:
+	if (
+		condition.dead
+		or FrontDesk.inspecting
+		or CloseUp.is_open()
+		or NotebookView.is_open()
+		or LockpickView.is_open()
+	):
+		return
 	_backpack_view = BackpackView.new()
 	_backpack_view.open(pack, _camera)
 	_backpack_view.closed.connect(func() -> void: _backpack_view = null)
@@ -647,33 +666,23 @@ func look_direction() -> Vector3:
 	return -_head.global_basis.z.normalized()
 
 
-## Dónde se dibuja [param item] mientras se trabaja con él: lo largo (la escoba)
-## gira en las manos hasta apoyar la punta en lo que se trabaja; lo corto se
-## acerca entero. El gesto lo mueve un poco sobre la superficie.
+## La física sigue en la mano al acercar la punta de la herramienta al objetivo.
 func work_pose(item: Carryable) -> Transform3D:
-	var hold: Transform3D = carry_target(item, false)
-	if not working or _work_target == null:
+	var hold := carry_target(item, false)
+	if carry_pose == null:
 		return hold
-	var data: ItemData = item.state.data
-	var bounds: AABB = item.bounds()
-	var tip_local: Vector3 = data.tip if data.tip != Vector3.ZERO else bounds.get_center()
-	var right: Vector3 = _camera.global_basis.x if _camera != null else global_basis.x
-	var up: Vector3 = _camera.global_basis.y if _camera != null else Vector3.UP
-	var offset: Vector3 = (right * _sway.x - up * _sway.y) * SWAY_PER_PIXEL
-	offset -= _work_normal * offset.dot(_work_normal)
-	var aim: Vector3 = _work_point + _work_normal * 0.01 + offset
-	var tip: Vector3 = hold * tip_local
-	if bounds.size[bounds.get_longest_axis_index()] < LONG_TOOL:
-		var reach: Vector3 = (aim - tip).limit_length(0.5)
-		return Transform3D(hold.basis, hold.origin + reach)
-	var grip: Vector3 = hold * bounds.get_center()
-	var from: Vector3 = (tip - grip).normalized()
-	var to: Vector3 = (aim - grip).normalized()
-	if from.cross(to).length() < 0.0001:
-		return hold
-	var turn: Basis = Basis(from.cross(to).normalized(), from.angle_to(to))
-	var basis: Basis = turn * hold.basis
-	return Transform3D(basis, grip + turn * (hold.origin - grip))
+	if working and is_instance_valid(_work_target):
+		var right: Vector3 = _camera.global_basis.x
+		var up: Vector3 = _camera.global_basis.y
+		var offset: Vector3 = (right * _sway.x - up * _sway.y) * SWAY_PER_PIXEL
+		var aim := _work_point + _work_normal * .01 + offset.slide(_work_normal)
+		if carry_pose.model == "palanca":
+			carry_pose.pry(
+				hold, _camera.global_transform, _work_point, _sway.y * SWAY_PER_PIXEL / WORK_SWAY
+			)
+		else:
+			carry_pose.aim_at(hold, aim)
+	return carry_pose.at_work(hold)
 
 
 func held_item() -> Carryable:
@@ -692,14 +701,15 @@ func focused() -> Interactable:
 ## Lo llama el objeto cuando el anfitrión decide que este jugador lo lleva.
 func set_held_item(item: Carryable) -> void:
 	_held = item
+	carry_pose = CarryPose.new(item) if item != null else null
 	_reach_share = 1.0
+	hold_rotation = _pickup_rotation(item) if item != null else Quaternion.IDENTITY
 	if not is_local():
 		return
-	hold_rotation = _pickup_rotation(item) if item != null else Quaternion.IDENTITY
 	inspecting = false
 	if _arms != null:
 		if item != null:
-			_arms.hold(item.visual(), item.state.data.weight, item.in_hands)
+			_arms.hold(item.visual(), item.state.data.weight, item.in_hands, carry_pose)
 		else:
 			_arms.hold(null)
 
@@ -772,6 +782,14 @@ func _placement(mass: float, bounds: AABB) -> Dictionary:
 		drop -= (0.5 - GripModifier.ONE_HAND_HEIGHT) * 2.0 * extent.y
 	else:
 		drop += maxf(0.0, extent.y - FREE_HALF_HEIGHT) * TALL_DROP - TWO_HANDS_LIFT
+	var side: float = ONE_HAND_SIDE if one_hand and not inspecting else 0.0
+	if carry_pose != null and not carry_pose.hands.is_empty() and not inspecting:
+		# Colocamos el agarre delante del cuerpo. La colisión sigue usando el
+		# centro y los extremos de la pieza completa.
+		var delta := turn * (bounds.get_center() - carry_pose.anchor)
+		side = carry_pose.side + delta.x
+		distance = carry_pose.distance - delta.z
+		drop = carry_pose.drop - delta.y
 	if inspecting:
 		distance = maxf(INSPECT_DISTANCE, bounds.size.length() / 2.0 + INSPECT_CLEARANCE)
 		drop = INSPECT_DROP
@@ -788,7 +806,6 @@ func _placement(mass: float, bounds: AABB) -> Dictionary:
 	)
 	var elevation: float = clampf(head_pitch + screen, lowest, maxf(lowest, highest))
 	var yaw: Basis = Basis(Vector3.UP, rotation.y)
-	var side: float = ONE_HAND_SIDE if one_hand and not inspecting else 0.0
 	return {
 		"turn": yaw * turn,
 		"start": eye_position() + yaw * Vector3(side, 0.0, 0.0),
@@ -799,9 +816,10 @@ func _placement(mass: float, bounds: AABB) -> Dictionary:
 	}
 
 
-## Al coger algo se queda derecho y de cara, por el lado que más se parezca a
-## como estaba: como mucho gira un octavo de vuelta.
+## Los modelos sin perfil conservan el lado más cercano al que se veía.
 func _pickup_rotation(item: Carryable) -> Quaternion:
+	if carry_pose != null and not carry_pose.hands.is_empty():
+		return carry_pose.turn.get_rotation_quaternion()
 	var body: Node3D = item.get_parent() as Node3D
 	var relative: Basis = Basis(Vector3.UP, -rotation.y) * body.global_basis.orthonormalized()
 	var side: Vector3 = Vector3(relative.x.x, 0.0, relative.x.z)

@@ -83,6 +83,9 @@ func start() -> void:
 	pack.rests = RESTS
 	pack.den = _world(DEN)
 	var start_point: Vector3 = _starting_point()
+	if GameState.ecology.actors.has("volga") and nav != null:
+		var last := Ecology.point(GameState.ecology.actors.volga)
+		start_point = _world(nav.nearest_walkable(last, 38))
 	for index: int in Pack.COATS.size():
 		var offset: Vector3 = Pack.ring_offset(index, 2.0 + index * 0.4)
 		(
@@ -92,7 +95,8 @@ func start() -> void:
 					"coat": Pack.COATS[index],
 					"index": index,
 					"size": Pack.SIZES[index],
-					"where": start_point + offset + Vector3.UP * 0.6,
+					"where":
+					start_point + (Vector3.ZERO if index == 0 else offset) + Vector3.UP * 0.6,
 				}
 			)
 		)

@@ -68,7 +68,9 @@ func test_the_watch_and_the_binoculars() -> void:
 	assert_true(watch != null and watch.visible, "con R se ve el reloj")
 	if watch != null:
 		var minutes: Node3D = watch.find_child("aguja_minutos", true, false) as Node3D
-		assert_almost(minutes.rotation.y, -TAU * 15.0 / 60.0, 0.01, "las nueve y cuarto")
+		# En este modelo las doce miran a +X. A y cuarto la punta mira a +Z.
+		var direction := minutes.basis * Vector3.FORWARD
+		assert_true(direction.dot(Vector3.BACK) > .999, "las nueve y cuarto")
 	Input.action_release(&"watch")
 	await _hold(&"prismaticos")
 	Input.action_press(&"use_secondary")

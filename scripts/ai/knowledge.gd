@@ -42,7 +42,9 @@ var _next_clue: int = 1
 func remember(percept: Percept) -> String:
 	_keep(percept)
 	var key: String = ""
-	if percept.sense == Percept.SIGHT and percept.subject != 0:
+	if percept.kind in [&"cornejas", &"ladrido"]:
+		key = "%s_%d" % [percept.kind, percept.origin().stimulus]
+	elif percept.sense == Percept.SIGHT and percept.subject != 0:
 		key = "presa_%d" % percept.subject
 	else:
 		key = _nearest_key(percept.position)
@@ -131,6 +133,8 @@ func _nearest_key(position: Vector3) -> String:
 	var best_key: String = ""
 	var best_distance: float = ASSOCIATE_RADIUS
 	for key: String in facts:
+		if facts[key].kind in [&"cornejas", &"ladrido"]:
+			continue
 		var distance: float = (facts[key] as Percept).position.distance_to(position)
 		if distance < best_distance:
 			best_distance = distance

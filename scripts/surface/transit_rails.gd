@@ -86,6 +86,7 @@ func build() -> void:
 	stats = {"traviesas": 0, "via_m": 0.0, "a_ras_m": 0.0, "desvios": 0, "topes": 0}
 	_build_turnouts()
 	_build_stops()
+	_factory_diamonds()
 	var pairs: PackedInt32Array = out.tracks
 	var n: int = 0
 	while n < pairs.size():
@@ -546,3 +547,60 @@ static func _span(p: Vector2, q: Vector2, bounds: Rect2) -> Vector2:
 		t0 = maxf(t0, minf(ta, tb))
 		t1 = minf(t1, maxf(ta, tb))
 	return Vector2(t0, t1)
+
+
+## Dos vías de tranvía pasan a ras por el apartadero. Para cada intersección de
+## cabezas se labra una garganta y se abren los contracarriles en sus dos extremos.
+func _factory_diamonds() -> void:
+	var centers := [Vector2(936.4509, 308.1127), Vector2(936.6285, 311.3087)]
+	var rail := Vector2(.2, 3.599).normalized()
+	var tram := Vector2(357.364, -9.454).normalized()
+	var skew := absf(rail.cross(tram))
+	for center: Vector2 in centers:
+		if not out.clip_bounds().has_point(center):
+			continue
+		for x in [-1, 1]:
+			for y in [-1, 1]:
+				var crossing: Vector2 = (
+					center + (rail * TRAM_OFFSET * y + tram * RAIL_OFFSET * x) / skew
+				)
+				_cross_strip(crossing, tram, .47, .45, .008, GROOVE_COLOR)
+				for axis: Vector2 in [rail, tram]:
+					var inward := axis.orthogonal()
+					if (center - crossing).dot(inward) < 0:
+						inward = -inward
+					for side in [-1, 1]:
+						var along: Vector2 = axis * side
+						_cross_strip(
+							crossing + along * .255, axis, .385, HEAD_WIDTH, .013, STEEL_COLOR
+						)
+						_cross_strip(
+							crossing + along * .243 + inward * .118,
+							axis,
+							.355,
+							.044,
+							.012,
+							STEEL_COLOR
+						)
+						_cross_strip(
+							crossing + along * .486 + inward * .148,
+							(along + inward * .45).normalized(),
+							.15,
+							.044,
+							.012,
+							STEEL_COLOR
+						)
+				stats["corazones"] = int(stats.get("corazones", 0)) + 1
+
+
+func _cross_strip(
+	mid: Vector2, axis: Vector2, length: float, width: float, lift: float, col: Color
+) -> void:
+	var points := PackedVector2Array([mid - axis * length * .5, mid + axis * length * .5])
+	var z := transit.surface_at(mid)
+	if is_nan(z):
+		z = transit.terrain_z(mid)
+	var height := PackedFloat32Array([z + lift, z + lift])
+	var profile := [Vector2(width * .5, z + lift), Vector2(-width * .5, z + lift)]
+	var sides := [points, TransitEdges.line_normals(points), height, height, false]
+	edges.extrude(sides, [profile, profile], "metal", col, false, 0.0)

@@ -18,6 +18,7 @@ const LANDING_MIN_FALL: float = 1.5
 const GROUND: Dictionary = {
 	&"nieve": 1.0,
 	&"hielo": 1.4,
+	&"agua": 1.65,
 	&"granito": 0.85,
 	&"losas": 0.85,
 	&"asfalto": 0.85,

@@ -39,7 +39,16 @@ const SLIP_AT: Vector3 = Vector3(0.42, DepotRoom.COUNTER_TOP + 0.004, 3.3)
 const PASSING_Z: float = Station.FRONT + 2.3
 ## El orden de los primeros días: quién viene y a qué.
 const FIRST_VISITS: Array = [[&"relojero", "comprar"]]
-const REGULARS: Array[StringName] = [&"vecina", &"chatarrero", &"relojero"]
+const REGULARS: Array[StringName] = [
+	&"vecina",
+	&"chatarrero",
+	&"relojero",
+	&"medica",
+	&"maestro",
+	&"tornero",
+	&"operadora",
+	&"guardia"
+]
 
 var room: DepotRoom
 var station: Station
@@ -60,6 +69,7 @@ var visit: Dictionary = {}
 
 var _customers: Node3D
 var _spawner: MultiplayerSpawner
+var _check_dispatch: float = 0.0
 var _cooldown: float = 3.0
 var _timer: float = 0.0
 ## Lo que lleva quieto en el mostrador cada objeto (por su uid), en segundos.
@@ -137,16 +147,33 @@ func on_counter() -> Array[Carryable]:
 func _process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
-	_timer -= delta
+	# No agotar la paciencia de un cliente mientras se lee su respuesta.
+	if customer == null or customer.listening_until <= Time.get_ticks_msec():
+		_timer -= delta
 	match phase:
 		Phase.NONE:
 			_cooldown -= delta
-			if _cooldown <= 0.0 and is_open():
-				start_visit(_next_visit())
+			_check_dispatch -= delta
+			if is_open() and _check_dispatch <= 0.0:
+				_check_dispatch = 0.5
+				var order: Dictionary = ready_dispatch()
+				if not order.is_empty():
+					start_visit([order.client, "recado"])
+				elif _cooldown <= 0.0:
+					start_visit(_next_visit())
 		Phase.WAITING:
 			_wait(delta)
 		Phase.OFFERED:
 			_offered()
+
+
+## Dejar un recado en la ventanilla llama a su dueño en el siguiente turno.
+func ready_dispatch() -> Dictionary:
+	for item: Carryable in on_counter():
+		var order: Dictionary = Dispatches.pending(item.state.data.id)
+		if not order.is_empty() and not item.state.extra.has("de"):
+			return order
+	return {}
 
 
 ## Hace venir a alguien (solo el anfitrión): [param next] es [id, a qué viene,
@@ -196,7 +223,7 @@ func _on_arrived() -> void:
 	customer.face_towards(DepotRoom.DEAL_SPOT)
 	var data: CustomerData = customer.data
 	phase = Phase.WAITING
-	_timer = PATIENCE
+	_timer = PATIENCE + (20.0 if Improvements.owns(2) else 0.0)
 	_seen.clear()
 	match str(visit.get("kind", "")):
 		"vender":
@@ -209,6 +236,8 @@ func _on_arrived() -> void:
 			visit["item"] = item.state.uid if item != null else 0
 			visit["ask"] = ask
 			_write_slip(data.sell_note % ask if "%d" in data.sell_note else data.sell_note)
+		"recado":
+			_write_slip("Vengo por el recado.\n¿Lo has encontrado?")
 		"encargo":
 			var job: Dictionary = GameState.job(int(visit.get("job", 0)))
 			_write_slip(
@@ -279,7 +308,10 @@ func _interesting(item: Carryable) -> bool:
 	if str(visit.get("kind", "")) == "encargo":
 		var job: Dictionary = GameState.job(int(visit.get("job", 0)))
 		return StringName(str(job.get("item", ""))) == data.id and item.state.condition >= 0.5
-	return customer.data.wants(data)
+	var order: Dictionary = Dispatches.pending(data.id)
+	if not order.is_empty():
+		return order.client == customer.data.id
+	return visit.get("kind") != "recado" and customer.data.wants(data)
 
 
 ## Lo que ofrece por [param item] (y por qué no, si no lo quiere: 0).
@@ -288,7 +320,15 @@ func offer_for(item: Carryable) -> int:
 		return 0
 	if str(visit.get("kind", "")) == "encargo":
 		return int(GameState.job(int(visit.get("job", 0))).get("pay", 0))
-	var worth: float = item.state.value() * customer.data.buy_factor
+	var order: Dictionary = Dispatches.pending(item.state.data.id)
+	if not order.is_empty():
+		return order.pay
+	var reputation: float = minf(
+		0.20, float(GameState.flags.get("confianza_" + String(customer.data.id), 0)) * 0.04
+	)
+	var worth: float = item.state.value() * customer.data.buy_factor * (1.0 + reputation)
+	if Improvements.owns(4) and item.state.data.rarity >= ItemData.Rarity.RARO:
+		worth *= 1.12
 	if bool(item.state.extra.get("reparado", false)):
 		worth *= 1.15
 	if item.state.price >= 0:
@@ -310,7 +350,7 @@ func _offer(item: Carryable) -> void:
 	visit["item"] = item.state.uid
 	visit["wad"] = wad.state.uid if wad != null else 0
 	visit["offer"] = amount
-	visit["raised"] = false
+	visit["raised"] = not Dispatches.pending(item.state.data.id).is_empty()
 	customer.face = &"neutro"
 	phase = Phase.OFFERED
 	_timer = OFFER_PATIENCE
@@ -324,13 +364,13 @@ func _offered() -> void:
 	if wad == null:
 		_back_to_waiting(item)
 		return
-	if wad.is_held():
-		_accept(item, wad)
-		return
 	if item == null or not on_counter().has(item):
 		items.remove_item(wad)
 		customer.face = &"cansado"
 		_back_to_waiting(null)
+		return
+	if wad.is_held():
+		_accept(item, wad)
 		return
 	if _timer > 0.0:
 		return
@@ -359,10 +399,17 @@ func _back_to_waiting(_item: Carryable) -> void:
 ## Trato hecho: sus billetes entran en la caja y se lleva lo suyo.
 func _accept(item: Carryable, wad: Carryable) -> void:
 	var amount: int = int(wad.state.extra.get("rublos", 0))
-	var concept: String = item.state.data.display_name if item != null else "Venta"
+	var trust := "confianza_" + String(customer.data.id)
+	GameState.flags[trust] = mini(5, int(GameState.flags.get(trust, 0)) + 1)
+	var concept: String = item.state.data.display_name
+	var order: Dictionary = Dispatches.pending(item.state.data.id)
 	items.remove_item(wad)
-	if item != null:
-		items.remove_item(item)
+	items.remove_item(item)
+	if not order.is_empty() and visit.get("kind") != "encargo":
+		Dispatches.receipt(order)
+		_write_slip("Gracias.\nRecado pagado.")
+		_leave(&"sonrisa")
+		return
 	GameState.add_rubles(amount)
 	if str(visit.get("kind", "")) == "encargo":
 		var job_id: int = int(visit.get("job", 0))
@@ -462,7 +509,7 @@ func _on_left() -> void:
 	customer = null
 	visit = {}
 	phase = Phase.NONE
-	_cooldown = _rng.randf_range(COOLDOWN.x, COOLDOWN.y)
+	_cooldown = _rng.randf_range(COOLDOWN.x, COOLDOWN.y) * (0.67 if Improvements.owns(3) else 1.0)
 	get_tree().create_timer(4.0).timeout.connect(
 		func() -> void:
 			if phase == Phase.NONE and multiplayer.is_server():

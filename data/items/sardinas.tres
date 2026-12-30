@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/depot/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"sardinas"
+display_name = "Sardinas del Báltico"
+category = 0
+model = "lata_espadines"
+weight = 0.25
+grid_shape = Array[Vector2i]([Vector2i(0, 0)])
+fragility = 0.25
+base_value = 15
+rarity = 0
+tool = &"comida"
+nutrition = 0.45
+found_in = Array[StringName]([&"piso"])

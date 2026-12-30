@@ -114,7 +114,13 @@ func path(from: Vector2, to: Vector2) -> PackedVector2Array:
 		corners.append(anchor)
 		index = far + 1
 	if not corners.is_empty() and is_walkable(to):
-		corners[corners.size() - 1] = to
+		# Una esquina exacta puede quedar oculta desde el tramo anterior
+		# aunque se vea el centro de la celda de destino.
+		var last := corners[-2] if corners.size() > 1 else from
+		if line_free(last, to):
+			corners[corners.size() - 1] = to
+		elif line_free(corners[-1], to):
+			corners.append(to)
 	return corners
 
 

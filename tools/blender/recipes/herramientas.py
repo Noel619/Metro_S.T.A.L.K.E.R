@@ -282,7 +282,7 @@ def build_bolt_cutter() -> bpy.types.Object:
     return root
 
 
-def build_rope() -> bpy.types.Object:
+def build_rope(stowed: bool = False) -> bpy.types.Object:
     """Rollo de cuerda de cáñamo de 12 mm, adujado en tres capas, con un cabo suelto por el suelo.
 
     La cuerda es una sola pieza, de punta a punta: cada capa es una espiral y
@@ -358,8 +358,12 @@ def build_rope() -> bpy.types.Object:
         last + side * 0.36 + out * 0.13 + floor,
         last + side * 0.42 + out * 0.19 + floor,
     ]
-    path.extend(crossing)
-    path.extend(tb.smooth_path([last, *tail], 8)[1:])
+    if stowed:
+        # En la mochila el cabo remata en una última vuelta, bajo la cincha.
+        spiral(inner_4 - nudge, outer_3, angle - math.radians(55.0), 0.86, top)
+    else:
+        path.extend(crossing)
+        path.extend(tb.smooth_path([last, *tail], 8)[1:])
 
     mb = tb.MeshBuilder(seed=307)
     segments = 6
@@ -454,5 +458,6 @@ def models() -> dict:
         "palanca": build_crowbar,
         "cizalla": build_bolt_cutter,
         "cuerda": build_rope,
+        "cuerda_plegada": lambda: build_rope(stowed=True),
         "navaja": build_pocket_knife,
     }

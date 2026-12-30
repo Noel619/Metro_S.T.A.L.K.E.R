@@ -9,6 +9,8 @@ extends Node
 ## Cada equipo dibuja las gotas de los que sangran (con lo que se replica).
 
 const GROUP: StringName = &"heridas"
+const SHOT_LOSS := .26
+const SHOT_BLEEDING := .005
 ## Un mordisco: la sangre que quita de golpe y lo que sangra la herida (por segundo:
 ## sola, unos cuatro minutos hasta vaciarse).
 const BITE_LOSS: float = 0.15
@@ -54,11 +56,19 @@ func _process(delta: float) -> void:
 
 ## Un mordisco a [param player] desde [param from]. Solo el anfitrión.
 func bite(player: Player, from: Vector3) -> void:
+	_injure(player, from, "mordedura", BITE_LOSS, BITE_BLEEDING)
+
+
+func gunshot(player: Player, from: Vector3) -> void:
+	_injure(player, from, "disparo", SHOT_LOSS, SHOT_BLEEDING)
+
+
+func _injure(player: Player, from: Vector3, kind: String, loss: float, rate: float) -> void:
 	if not multiplayer.is_server() or player.condition.dead:
 		return
 	var condition: PlayerCondition = player.condition
-	condition.wounds.append({"clase": "mordedura", "sangrado": BITE_BLEEDING})
-	condition.blood -= BITE_LOSS
+	condition.wounds.append({"clase": kind, "sangrado": rate})
+	condition.blood -= loss
 	condition.notify_hurt.rpc_id(player.peer_id, from)
 	# El grito se oye.
 	var stimuli: Stimuli = Stimuli.find(get_tree())
@@ -92,6 +102,10 @@ func bandage(player: Player, all: bool = false) -> void:
 func kill(player: Player) -> void:
 	if not multiplayer.is_server():
 		return
+	if player.condition.dead:
+		return
+	if player.held_item() != null:
+		player.held_item().force_drop()
 	player.condition.wounds.clear()
 	player.condition.blood = 0.0
 	player.condition.set_state.rpc(0.0, false, true)

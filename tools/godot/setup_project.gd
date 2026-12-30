@@ -34,6 +34,7 @@ const ACTIONS: Array[Dictionary] = [
 	},
 	{"name": "flashlight", "keys": [KEY_T], "buttons": [JOY_BUTTON_DPAD_UP]},
 	{"name": "notebook", "keys": [KEY_TAB], "buttons": [JOY_BUTTON_BACK]},
+	{"name": "dispatches", "keys": [KEY_J]},
 	{"name": "backpack", "keys": [KEY_I], "buttons": [JOY_BUTTON_Y]},
 	{"name": "belt_1", "keys": [KEY_1], "buttons": [JOY_BUTTON_DPAD_LEFT]},
 	{"name": "belt_2", "keys": [KEY_2], "buttons": [JOY_BUTTON_DPAD_DOWN]},

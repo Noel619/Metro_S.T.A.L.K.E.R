@@ -401,7 +401,7 @@ Todo lo que se pisa para ir de un sitio a otro, levantado en 3D: 211.000 m² de 
 
 ![El tope al final de una vía de la playa](capturas/fase3_transito_topes.jpg)
 
-**Pendiente.** El cruce del tranvía con el apartadero de la fábrica (los carriles se cruzan a ras, sin el rombo de un cruzamiento).
+El cruce a nivel entre el tranvía y el apartadero incluye los ocho puntos de cruce de carril en `transit_rails.gd`.
 
 ## 17. La superficie, rota
 

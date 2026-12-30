@@ -137,16 +137,48 @@ float soot_plume(vec2 p, vec2 source) {
 }
 #endif
 
+#ifdef TINTA_FACHADA
+#include "res://assets/shaders/barrio.gdshaderinc"
+#endif
+
 void fragment() {
 	vec2 uv = UV * uv_scale + uv_offset;
 #ifdef TINTA_FACHADA
-	vec3 base = albedo_color.rgb * mix(vec3(1.0), texture(albedo_texture, uv).rgb, COLOR.a);
+	vec3 base = albedo_color.rgb * mix(vec3(1.0), texture(albedo_texture, uv).rgb, step(.99,COLOR.a));
 #else
 	vec3 base = albedo_color.rgb * texture(albedo_texture, uv).rgb;
 #endif
 	if (use_vertex_color) {
 		base *= COLOR.rgb;
 	}
+#ifdef TINTA_FACHADA
+	if (COLOR.a > .45 && COLOR.a < .55) {
+		float grime = value_noise(world_position*vec3(2.1,.25,2.1));
+		float grit = value_noise(world_position*5.6);
+		float chip = smoothstep(.72,.76,grit*.57+grime*.43);
+		base *= (.52+.28*grime+.43*grit) * (1.-.51*chip);
+		base *= 1.-.24*smoothstep(.65,.72,grime);
+	}
+	if (COLOR.a > .99) base = fachada_cercana(base, COLOR.rgb, uv, world_position, length(VERTEX));
+#endif
+#ifdef TINTA_ANDEN
+    // Los surcos de filtración continúan entre paños de fábrica y dovelas.
+    vec3 p = world_position;
+    float floor_factor = smoothstep(.7,.95,world_normal.y);
+    float crust = value_noise(p*1.15) * .60 + value_noise(p*4.7) * .28 + value_noise(p*22.)*.12;
+    float wet = value_noise(p*vec3(4.,.17,4.)) * .5 + value_noise(p*vec3(.65,.17,.65))*.5;
+    float rim = 1.0-smoothstep(.0, .87, p.y);
+    float stain = smoothstep(.48,.78,crust*.55+wet*.45+rim*.13);
+    base *= mix(vec3(.91,.93,.95),vec3(.25,.23,.19),stain);
+    base *= .91 + .24*crust-.48*smoothstep(.66,.69,crust);
+    if (p.z>10.24 && p.y<.044 && floor_factor>.6) {
+        vec2 tile = p.xz*1.65;
+        vec2 edge = abs(fract(tile)-.5);
+        float gap = max(edge.x,edge.y);
+        float aa = clamp(length(fwidth(tile)),.001,.09);
+        base *= (.75+.36*hash(vec3(floor(tile),1.))) * (1.-.45*smoothstep(.487-aa,.50+aa,gap));
+    }
+#endif
 #ifdef TINTA_TRANSITO
 	// Nada está limpio: manchas grandes de hollín, aceite y humedad, y otras más pequeñas
 	// encima. Es el pavimento de una ciudad que nadie limpia desde hace dos años.

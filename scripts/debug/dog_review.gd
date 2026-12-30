@@ -4,22 +4,22 @@ extends Node3D
 ## grupo "capture_camera" da una captura (tools/capture.sh).
 
 const SETTING: String = "res://scenes/style/diorama_patio_dia.tscn"
-const MODELS: Array[String] = ["perro_vieja", "perro_pardo", "perro_negro"]
+const MODELS: Array[String] = ["jauria_vieja", "jauria_pardo", "jauria_negro"]
 ## [modelo, animación, instante, x, z, giro (grados)]: tres filas.
 const POSES: Array = [
-	["perro_vieja", &"vigilar", 0.4, -3.0, 2.0, 30.0],
-	["perro_pardo", &"quieto", 1.0, -1.4, 2.0, 60.0],
-	["perro_negro", &"grunir", 0.3, 0.2, 2.0, 80.0],
-	["perro_vieja", &"andar", 0.3, 1.8, 2.0, 90.0],
-	["perro_pardo", &"trote", 0.2, -3.0, 4.0, 90.0],
-	["perro_negro", &"galope", 0.15, -1.2, 4.0, 90.0],
-	["perro_vieja", &"galope", 0.6, 0.8, 4.0, 90.0],
-	["perro_pardo", &"acechar", 0.5, 2.8, 4.0, 90.0],
-	["perro_negro", &"echado", 1.0, -3.0, 6.0, 70.0],
-	["perro_vieja", &"aullar", 1.2, -1.2, 6.0, 90.0],
-	["perro_pardo", &"comer", 0.4, 0.6, 6.0, 60.0],
-	["perro_negro", &"morder", 0.45, 2.6, 6.0, 90.0],
-	["perro_pardo", &"olfatear", 0.6, 4.4, 6.0, 120.0],
+	["jauria_vieja", &"vigilar", 0.4, -3.0, 2.0, 30.0],
+	["jauria_pardo", &"quieto", 1.0, -1.4, 2.0, 60.0],
+	["jauria_negro", &"grunir", 0.3, 0.2, 2.0, 80.0],
+	["jauria_vieja", &"andar", 0.3, 1.8, 2.0, 90.0],
+	["jauria_pardo", &"trote", 0.2, -3.0, 4.0, 90.0],
+	["jauria_negro", &"galope", 0.15, -1.2, 4.0, 90.0],
+	["jauria_vieja", &"galope", 0.6, 0.8, 4.0, 90.0],
+	["jauria_pardo", &"acechar", 0.5, 2.8, 4.0, 90.0],
+	["jauria_negro", &"echado", 1.0, -3.0, 6.0, 70.0],
+	["jauria_vieja", &"aullar", 1.2, -1.2, 6.0, 90.0],
+	["jauria_pardo", &"comer", 0.4, 0.6, 6.0, 60.0],
+	["jauria_negro", &"morder", 0.45, 2.6, 6.0, 90.0],
+	["jauria_pardo", &"olfatear", 0.6, 4.4, 6.0, 120.0],
 ]
 
 

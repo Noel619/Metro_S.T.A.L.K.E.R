@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	var target: float = clampf(maxf(wanted, _spike), 0.0, 1.0)
 	level = move_toward(level, target, delta * (RISE if target > level else FALL))
 	StyleDirector.fear = level
-	_player.tremble = HANDS_TREMBLE * level * level
+	_player.tremble = 0.0 if Settings.steady_view else HANDS_TREMBLE * level * level
 	_shake_view(delta)
 
 
@@ -102,9 +102,9 @@ func _shake_view(delta: float) -> void:
 	var torch: SpotLight3D = camera.get_node_or_null(NodePath(Flashlight.NODE_NAME)) as SpotLight3D
 	var t: float = Time.get_ticks_msec() / 1000.0
 	if torch != null:
-		var wobble: float = TORCH_WOBBLE * level * level
+		var wobble: float = 0.0 if Settings.steady_view else TORCH_WOBBLE * level * level
 		torch.rotation = Vector3(sin(t * 17.0) * wobble, sin(t * 13.0 + 0.7) * wobble, 0.0)
 	_shake = maxf(0.0, _shake - delta)
-	var amount: float = HURT_SHAKE * _shake / HURT_SHAKE_SECONDS
+	var amount: float = 0.0 if Settings.steady_view else HURT_SHAKE * _shake / HURT_SHAKE_SECONDS
 	camera.h_offset = sin(t * 61.0) * amount
 	camera.v_offset = sin(t * 47.0 + 1.1) * amount

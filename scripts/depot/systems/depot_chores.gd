@@ -168,10 +168,10 @@ func _is_done(chore: String) -> bool:
 		"basura":
 			result = dumpster.bags() > 0 and bin.count() == 0 and _loose_trash() == 0
 		"cajas":
-			result = items.items().all(
-				func(item: Carryable) -> bool:
-					return not item.state.extra.has("contenido") or item.state.extra.has("padre")
-			)
+			result = not _packed_box()
+			for item: Carryable in items.items():
+				if item.state.extra.has("contenido") and not item.state.extra.has("padre"):
+					return false
 		"bombilla":
 			result = lamp.is_lit()
 		"persiana":
@@ -181,9 +181,27 @@ func _is_done(chore: String) -> bool:
 	return result
 
 
-## Basura suelta que queda por el local (o la bolsa sin llevar al contenedor).
+## Guardar una caja sin abrir no cuenta como haberla vaciado.
+func _packed_box() -> bool:
+	for key in GameState.packs:
+		for entry in GameState.pack(int(key)).entries:
+			var extra: Dictionary = entry.estado.get("extra", {})
+			if extra.has("contenido") and not extra.has("padre"):
+				return true
+	return false
+
+
+## Basura suelta por el local o sin llevar al contenedor.
 func _loose_trash() -> int:
 	var count: int = 0
+	for key in GameState.packs:
+		var bag := GameState.pack(int(key))
+		for slot in bag.belt:
+			if not slot.is_empty() and ItemState.load_data(slot.id).trash:
+				count += 1
+		for entry in bag.entries:
+			if entry.estado.id == "bolsa_basura" or ItemState.load_data(entry.estado.id).trash:
+				count += 1
 	for item: Carryable in items.items():
 		if item.state.data.trash or item.state.data.id == &"bolsa_basura":
 			count += 1
@@ -265,3 +283,81 @@ func open_box(item: Carryable) -> void:
 		extra.erase("contenido")
 		item.set_values({"extra": extra})
 	items.puff.rpc(Vector3(center.x, top.y, center.z), 1.0)
+
+
+## La nota del primer día se amplía con la siguiente tarea pendiente. La tecla
+## se puede volver a usar después de limpiar para recordar cómo abrir la venta.
+func manual() -> Array:
+	var tips: Dictionary = {
+		"telaranas":
+		(
+			"Coge la escoba con F. Mira los rincones del techo. Mantén el "
+			+ "botón izquierdo y haz pasadas con el ratón para quitar las "
+			+ "telarañas."
+		),
+		"barrer":
+		(
+			"Barre los montículos grises del suelo con varias pasadas de "
+			+ "escoba. Cuando deje de levantarse polvo, pasa al siguiente."
+		),
+		"fregar":
+		(
+			"Cambia la escoba por la fregona. Frota las manchas oscuras del"
+			+ " suelo de un lado a otro hasta que se borren."
+		),
+		"basura":
+		(
+			"Deja la basura en el cubo. Cierra la bolsa y llévala al "
+			+ "contenedor del pasillo. Revisa también las cajas vacías."
+		),
+		"cajas":
+		(
+			"Con las manos vacías, mantén el botón izquierdo sobre cada "
+			+ "caja. Ordena los objetos en los estantes por categoría. "
+			+ "Reserva la caja de papá para la expedición."
+		),
+		"bombilla":
+		(
+			"Gira la bombilla fundida a la izquierda con la mano vacía. "
+			+ "Recoge una nueva y gira a la derecha para enroscarla."
+		),
+		"persiana":
+		(
+			"Coge la palanca del banco. Trabaja en la persiana atascada. Al"
+			+ " liberarla, suelta la herramienta y pulsa F en la persiana "
+			+ "para abrir."
+		),
+		"estufa":
+		"Lleva leña a la estufa y usa el botón izquierdo para cargarla. Enciéndela con cerillas."
+	}
+	var result: Array = []
+	var finished := done()
+	for key: String in CHORES:
+		if not finished.has(key):
+			result.append(
+				Archive.sheet(CHORE_TEXT[key], tips[key], "PRIMER TURNO    ·    A / D    ·    F")
+			)
+	result.append(
+		Archive.sheet(
+			"La primera venta",
+			(
+				"Abre la persiana entre las nueve y las siete. Lev busca un "
+				+ "despertador. Déjalo sobre el mostrador y, si aceptas el "
+				+ "precio, recoge el fajo con F."
+			),
+			"J  RECADOS    ·    P  ARCHIVO"
+		)
+	)
+	result.append(
+		Archive.sheet(
+			"Detrás de los arcos",
+			(
+				"Cruza el pasillo frente a la consigna. Con las manos libres, "
+				+ "mira las placas pequeñas y pulsa F. Pregunta a Yuri en el "
+				+ "taller por los cortes de luz. Lidia necesita ayuda con un "
+				+ "herido. Su hermana vive en el coche 05."
+			),
+			"ANDÉN    ·    TALLER    ·    ENFERMERÍA"
+		)
+	)
+	return result

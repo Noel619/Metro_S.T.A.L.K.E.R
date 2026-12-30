@@ -167,6 +167,8 @@ func test_walls_roofs_shade_and_sky_change_what_is_seen() -> void:
 
 
 func test_walking_makes_noise_that_the_host_hears() -> void:
+	var original := Settings.sound_ripples
+	Settings.sound_ripples = false
 	await _build_world()
 	_player.global_position = Vector3(0.0, 0.0, 4.0)
 	_player.rotation.y = 0.0
@@ -183,7 +185,13 @@ func test_walking_makes_noise_that_the_host_hears() -> void:
 		assert_almost(steps[0].radius, 9.0, 0.01, "en la nieve, andando, 9 m")
 		assert_eq(steps[0].source, _player.peer_id)
 	var ripples: InkRipples = InkRipples.find(get_tree())
+	assert_eq(ripples.ring_count(), 0, "con la ayuda apagada solo se oyen los pasos")
+	Settings.sound_ripples = true
+	_player.scripted_input = Vector2(0.0, 1.0)
+	await _frames(60)
+	_player.scripted_input = Vector2.ZERO
 	assert_true(ripples.ring_count() > 0, "los pasos se ven como ondas de tinta")
+	Settings.sound_ripples = original
 
 
 func test_crouched_steps_are_quiet_and_metal_is_loud() -> void:

@@ -6,8 +6,8 @@ extends Node3D
 ## cuando sujetan algo y salen un momento cuando tocan o cogen algo. Se mueven
 ## "a saltos", como el resto del dibujo.
 ##
-## Al sujetar algo, [GripModifier] las lleva a él: las dos a sus costados o, si
-## cabe en una mano, solo la derecha (la izquierda se queda abajo).
+## [GripModifier] lleva cada palma a su punto de apoyo. Una herramienta
+## puede necesitar la segunda mano solo durante el esfuerzo.
 
 const MODELS: Dictionary = {
 	"chico": "res://assets/models/manos_chico.glb",
@@ -44,12 +44,14 @@ func setup(variant: String) -> void:
 ## Empieza a sujetar un objeto (o lo suelta, con [code]null[/code]): [param body]
 ## es lo que se dibuja de él y [param weight], lo que pesa. [param arrived] dice
 ## si ya ha llegado a las manos (ver [method GripModifier.grip]).
-func hold(body: Node3D, weight: float = 0.0, arrived: Callable = Callable()) -> void:
+func hold(
+	body: Node3D, weight: float = 0.0, arrived: Callable = Callable(), pose: RefCounted = null
+) -> void:
 	holding = body != null
 	if grip == null:
 		return
 	if body != null:
-		grip.grip(body, weight, arrived)
+		grip.grip(body, weight, arrived, pose)
 	else:
 		grip.release()
 

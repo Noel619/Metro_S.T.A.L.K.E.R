@@ -10,11 +10,11 @@ signal closed
 
 ## Lo que mide cada casilla en la vista y dónde va la lona (en el marco de la cámara).
 const CELL: float = 0.045
-const DISTANCE: float = 0.4
-const DROP: float = 0.13
-const TILT: float = deg_to_rad(-48.0)
-const CANVAS: Color = Color("#6b6250")
-const LINE: Color = Color("#3e382d")
+const DISTANCE: float = 0.355
+const RISE: float = 0.048
+const TILT: float = deg_to_rad(78.0)
+const Mount = preload("res://scripts/ui/pack_hook.gd")
+const Lining = preload("res://scripts/ui/rucksack.gd")
 const BELT_GAP: float = 0.035
 ## Lo que se levanta lo señalado.
 const HOVER_LIFT: float = 0.012
@@ -23,10 +23,28 @@ var pack: PlayerPack
 
 var _camera: Camera3D
 var _items: Node3D
+var _hooks: Dictionary = {}
+var _closing := false
+var _opening: Tween
+var _first_look := true
+var _worn := false
 var _hover: int = -1
 var _hover_belt: int = -1
 ## Cada cosa dibujada: índice de la mochila (o -1 - hueco del cinturón) -> nodo.
 var _drawn: Dictionary = {}
+var _snapshot: Dictionary = {}
+var _grab := -1
+var _pressed := Vector2.ZERO
+var _dragging := false
+var _anchor := Vector2i.ZERO
+var _turned := false
+var _last_turn := false
+var _origin := Vector3.ZERO
+var _target := Vector2i.ZERO
+var _fits := false
+var _thread: MeshInstance3D
+var _shadow := ShaderMaterial.new()
+var _guide_material := _thread_material()
 
 
 ## Abre la vista delante de [param camera].
@@ -34,45 +52,206 @@ func open(owner_pack: PlayerPack, camera: Camera3D) -> void:
 	pack = owner_pack
 	_camera = camera
 	name = "MochilaAbierta"
-	position = Vector3(0.0, -DROP, -DISTANCE)
+	position = Vector3(0.0, RISE, -DISTANCE)
 	rotation.x = TILT
 	camera.add_child(self)
-	_build_canvas()
+	FrontDesk.inspecting = true
+	_shadow.shader = preload("res://assets/shaders/apoyo.gdshader")
+	pack.player.condition.changed.connect(_check_health)
+	Lining.new(self, "Mochila").unfold(CELL, BELT_GAP)
+	_thread = MeshInstance3D.new()
+	_thread.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_thread)
 	_items = Node3D.new()
 	_items.name = "Cosas"
 	add_child(_items)
 	_refresh()
 	pack.changed.connect(_refresh)
+	if not Settings.steady_view and DisplayServer.get_name() != "headless":
+		var rest := transform
+		position += Vector3(-.035, -.49, -.048)
+		rotation.x -= .37
+		rotation.z = -.095
+		_opening = create_tween()
+		_opening.tween_property(self, "transform", rest, .32).set_trans(Tween.TRANS_CUBIC).set_ease(
+			Tween.EASE_OUT
+		)
+		_opening.tween_property(self, "rotation:x", rest.basis.get_euler().x + .016, .055)
+		_opening.tween_property(self, "transform", rest, .11).set_trans(Tween.TRANS_SINE)
+
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+func _check_health() -> void:
+	if pack.player.condition.dead:
+		close()
+
+
+func _exit_tree() -> void:
+	if not is_queued_for_deletion():
+		FrontDesk.inspecting = false
+
+
 func close() -> void:
+	if is_queued_for_deletion() or _closing:
+		return
+	if Settings.steady_view or DisplayServer.get_name() == "headless" or pack.player.condition.dead:
+		_finish()
+		return
+	_depart(-1)
+
+
+func _depart(slot: int) -> void:
+	_closing = true
+	if _opening:
+		_opening.kill()
+	var chosen: Dictionary = {}
+	if slot >= 0:
+		chosen = pack.contents().entries[slot].duplicate(true)
+		if not Settings.steady_view:
+			_hooks[slot].release()
+		Soundscape.sound(get_tree(), _camera.global_position, 2., &"chapa")
+	if not Settings.steady_view and DisplayServer.get_name() != "headless":
+		var motion := create_tween()
+		if slot >= 0:
+			motion.tween_interval(.24)
+		motion.tween_property(self, "position:y", -.53, .21).set_trans(Tween.TRANS_QUAD).set_ease(
+			Tween.EASE_IN
+		)
+		motion.parallel().tween_property(self, "rotation:x", rotation.x - .36, .21)
+		await motion.finished
+	if slot >= 0 and not pack.player.condition.dead:
+		var bag := pack.contents()
+		if slot < bag.entries.size() and bag.entries[slot] == chosen:
+			pack.take(slot)
+	_finish()
+
+
+func _finish() -> void:
+	FrontDesk.inspecting = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	closed.emit()
 	queue_free()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	if _closing:
+		get_viewport().set_input_as_handled()
+		return
+	if is_queued_for_deletion():
+		return
+	for slot in Backpack.BELT_SLOTS:
+		if event.is_action_pressed(StringName("belt_%d" % (slot + 1))):
+			if _drawn.has(-1 - slot):
+				pack.belt_key(slot)
+				close()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed(&"backpack") or event.is_action_pressed(&"pause"):
 		close()
-		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		if _grab >= 0:
+			if _dragging or event.position.distance_to(_pressed) > 9.:
+				_drag(event.position)
+		else:
+			_point_at(event.position)
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_pick(event.position)
+			elif _grab >= 0:
+				_release(event.position)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			var single := _grab < 0
+			if single:
+				_point_at(event.position)
+				if _hover >= 0 and not _hooks.has(_hover):
+					_pick(event.position)
+			if _grab >= 0:
+				_turned = not _turned
+				_anchor = Vector2i(_anchor.y, _anchor.x)
+				_drag(event.position)
+				if single:
+					_release(event.position)
+	else:
 		return
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion != null:
-		_point_at(motion.position)
+	get_viewport().set_input_as_handled()
+
+
+func _pick(screen: Vector2) -> void:
+	_point_at(screen)
+	if _hooks.has(_hover):
+		_depart(_hover)
+	elif _hover_belt >= 0 and _drawn.has(-1 - _hover_belt):
+		pack.belt_key(_hover_belt)
+		close()
+	elif _hover >= 0 and _drawn.has(_hover):
+		_grab = _hover
+		_pressed = screen
+		_origin = _drawn[_grab].position
+		var entry: Dictionary = pack.contents().entries[_grab]
+		_anchor = cell_under(screen) - Vector2i(entry.celda)
+		_turned = entry.girado
+
+
+func _drag(screen: Vector2) -> void:
+	var next := cell_under(screen) - _anchor
+	if _dragging and _target == next and _last_turn == _turned:
 		return
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		_point_at(click.position)
-		if _hover >= 0:
-			pack.take(_hover)
-			close()
-		elif _hover_belt >= 0:
-			pack.belt_key(_hover_belt)
-			close()
-		get_viewport().set_input_as_handled()
+	_last_turn = _turned
+	_dragging = true
+	var contents := pack.contents()
+	var entry: Dictionary = contents.entries[_grab]
+	var data := ItemState.load_data(entry.estado.id)
+	var shape := Backpack.shape_of(data, _turned)
+	_target = next
+	_fits = contents.fits(data, _target, _turned, _grab)
+	var span := Vector2i.ONE
+	var guide := MeshBuffer.new()
+	var tint := Color("#eabc71") if _fits else Color("#a53c23")
+	for cell in shape:
+		span = span.max(cell + Vector2i.ONE)
+		var here := _target + cell
+		if not Rect2i(Vector2i.ZERO, Backpack.SIZE).has_point(here):
+			continue
+		var at := (Vector2(here) - Vector2(Backpack.SIZE) * .5) * CELL
+		if not Settings.interaction_cues:
+			continue
+		for side in 4:
+			var a := Vector2(.5, .5) + Vector2(-.46, -.46).rotated(side * PI * .5)
+			var b := Vector2(.5, .5) + Vector2(.46, -.46).rotated(side * PI * .5)
+			guide.add_beam(
+				Vector3(at.x + a.x * CELL, .001, at.y + a.y * CELL),
+				Vector3(at.x + b.x * CELL, .001, at.y + b.y * CELL),
+				.0015,
+				.0006,
+				tint.srgb_to_linear()
+			)
+	_thread.mesh = null if guide.is_empty() else guide.to_mesh(_guide_material)
+	var item: Node3D = _drawn[_grab]
+	var middle := (Vector2(_target) + Vector2(span - Backpack.SIZE) * .5) * CELL
+	item.position = Vector3(middle.x, .029, middle.y) if cell_under(screen).x >= 0 else _origin
+	item.rotation.y = 0. if entry.girado == _turned else (PI * .5 if _turned else -PI * .5)
+
+
+func _release(screen: Vector2) -> void:
+	var index := _grab
+	if not _dragging and screen.distance_to(_pressed) <= 9.:
+		_grab = -1
+		pack.take(index)
+		close()
+		return
+	_drag(screen)
+	_drawn[index].position = _origin
+	_drawn[index].rotation.y = 0.
+	_grab = -1
+	_dragging = false
+	_thread.mesh = null
+	if _fits:
+		pack.arrange(index, _target, _turned)
+	_point_at(screen)
 
 
 ## La casilla de la lona bajo un punto de la pantalla (o (-1, -1)).
@@ -94,8 +273,20 @@ func _point_at(screen: Vector2) -> void:
 	if hover < 0:
 		var local: Vector2 = _on_canvas(screen)
 		var belt_top: float = Backpack.SIZE.y * CELL + BELT_GAP
-		if local.x != INF and local.y >= belt_top and local.y <= belt_top + CELL * 2.0:
+		if (
+			local.x >= 0.
+			and local.x < CELL * Backpack.SIZE.x
+			and local.y >= belt_top
+			and local.y <= belt_top + CELL * 2.0
+		):
 			belt = clampi(floori(local.x / (CELL * 2.0)), 0, Backpack.BELT_SLOTS - 1)
+	if cell.x < 0 and belt < 0:
+		var nearest := INF
+		for id in _hooks:
+			var distance: float = _hooks[id].hit_distance(_camera, screen)
+			if distance < nearest:
+				hover = id
+				nearest = distance
 	if hover != _hover or belt != _hover_belt:
 		_hover = hover
 		_hover_belt = belt
@@ -119,44 +310,37 @@ func _on_canvas(screen: Vector2) -> Vector2:
 	return Vector2(local.x + width * 0.5, local.z + height * 0.5)
 
 
-func _build_canvas() -> void:
-	var width: float = Backpack.SIZE.x * CELL
-	var height: float = Backpack.SIZE.y * CELL
-	var canvas: MeshInstance3D = MeshInstance3D.new()
-	canvas.name = "Lona"
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(width + 0.03, height + BELT_GAP + CELL * 2.0 + 0.03)
-	quad.orientation = PlaneMesh.FACE_Y
-	canvas.mesh = quad
-	canvas.position = Vector3(0.0, -0.002, (BELT_GAP + CELL * 2.0) * 0.5)
-	canvas.material_override = _flat(CANVAS)
-	add_child(canvas)
-	var lines: ImmediateMesh = ImmediateMesh.new()
-	lines.surface_begin(Mesh.PRIMITIVE_LINES)
-	for x: int in Backpack.SIZE.x + 1:
-		lines.surface_add_vertex(Vector3(x * CELL - width * 0.5, 0.0, -height * 0.5))
-		lines.surface_add_vertex(Vector3(x * CELL - width * 0.5, 0.0, height * 0.5))
-	for y: int in Backpack.SIZE.y + 1:
-		lines.surface_add_vertex(Vector3(-width * 0.5, 0.0, y * CELL - height * 0.5))
-		lines.surface_add_vertex(Vector3(width * 0.5, 0.0, y * CELL - height * 0.5))
-	# Los huecos del cinturón, debajo.
-	var top: float = height * 0.5 + BELT_GAP
-	for slot: int in Backpack.BELT_SLOTS + 1:
-		var x: float = slot * CELL * 2.0 - width * 0.5
-		lines.surface_add_vertex(Vector3(x, 0.0, top))
-		lines.surface_add_vertex(Vector3(x, 0.0, top + CELL * 2.0))
-	for z: float in [top, top + CELL * 2.0]:
-		lines.surface_add_vertex(Vector3(-width * 0.5, 0.0, z))
-		lines.surface_add_vertex(Vector3(-width * 0.5 + CELL * 2.0 * Backpack.BELT_SLOTS, 0.0, z))
-	lines.surface_end()
-	var grid: MeshInstance3D = MeshInstance3D.new()
-	grid.name = "Cuadricula"
-	grid.mesh = lines
-	grid.material_override = _flat(LINE)
-	add_child(grid)
+func _anchor_for(hook: int, bag: Backpack) -> Vector3:
+	var paired := (
+		bag.mounted(Backpack.Hook.MASK) >= 0 and not _worn and bag.mounted(Backpack.Hook.ROPE) >= 0
+	)
+	match hook:
+		Backpack.Hook.BAR:
+			return Vector3(-.17, .012, -.001)
+		Backpack.Hook.CUTTER:
+			return Vector3(-.234 if bag.mounted(Backpack.Hook.BAR) >= 0 else -.207, -.006, .04)
+		Backpack.Hook.MASK:
+			return Vector3(.218, -.048, -.016 if paired else -.086)
+		Backpack.Hook.ROPE:
+			return Vector3(.162, .002, -.105) if paired else Vector3(.223, -.013, -.111)
+	return Vector3(0, -.065, .327)
 
 
 func _refresh() -> void:
+	if _closing:
+		return
+	var worn: bool = pack.player.surface_rules and Exposure.state(pack.player.slot).on
+	var updated: Dictionary = GameState.packs.get(str(pack.player.slot), {})
+	if _snapshot == updated and worn == _worn:
+		return
+	_snapshot = updated.duplicate(true)
+	_worn = worn
+	_hooks.clear()
+	_grab = -1
+	_dragging = false
+	_thread.mesh = null
+	_hover = -1
+	_hover_belt = -1
 	for child: Node in _items.get_children():
 		child.queue_free()
 	_drawn.clear()
@@ -167,6 +351,17 @@ func _refresh() -> void:
 		var entry: Dictionary = contents.entries[index]
 		var data: ItemData = ItemState.load_data(StringName(entry["estado"].get("id", "")))
 		if data == null:
+			continue
+		var hook := contents.hook_at(index)
+		if hook >= 0:
+			if hook == Backpack.Hook.MASK and worn:
+				continue
+			var mount := Mount.new()
+			_items.add_child(mount)
+			mount.mount(index, hook, data, _anchor_for(hook, contents))
+			_hooks[index] = mount
+			if _first_look and pack.last_fastened == entry.estado.get("uid", -1):
+				mount.fasten()
 			continue
 		var shape: Array[Vector2i] = Backpack.shape_of(data, bool(entry["girado"]))
 		var span: Vector2i = Vector2i.ONE
@@ -179,6 +374,16 @@ func _refresh() -> void:
 			(cell.y + span.y * 0.5) * CELL - height * 0.5
 		)
 		_drawn[index] = _place_model(data, center, Vector2(span) * CELL, bool(entry["girado"]))
+	if _first_look:
+		pack.last_fastened = -1
+		_first_look = false
+	if not _hooks.is_empty():
+		var screen := get_viewport().get_visible_rect().size
+		var aspect := screen.x / screen.y
+		var load_below := contents.mounted(Backpack.Hook.SLING) >= 0
+		var depth := .49 if load_below else .408
+		position = Vector3(0, .088 if load_below else .018, -maxf(depth, .49 / aspect + .04))
+		rotation.x = deg_to_rad(84.)
 	for slot: int in Backpack.BELT_SLOTS:
 		if contents.belt[slot].is_empty():
 			continue
@@ -203,18 +408,38 @@ func _place_model(data: ItemData, center: Vector3, room: Vector2, rotated: bool)
 		if body is RigidBody3D:
 			(body as RigidBody3D).freeze = true
 	var bounds: AABB = _bounds_of(model)
-	var footprint: float = maxf(bounds.size.x, bounds.size.z)
-	var fit: float = minf(room.x, room.y) * 0.9 / maxf(footprint, 0.01)
+	var footprint := Vector2(bounds.size.x, bounds.size.z)
+	if rotated:
+		footprint = Vector2(footprint.y, footprint.x)
+	var fit: float = (
+		minf(
+			minf(room.x / maxf(.01, footprint.x), room.y / maxf(.01, footprint.y)),
+			.062 / maxf(.01, bounds.size.y)
+		)
+		* .88
+	)
 	model.scale = Vector3.ONE * minf(fit, 1.0)
 	model.rotation.y = PI * 0.5 if rotated else 0.0
 	model.position = (
-		-bounds.get_center() * model.scale.x + Vector3.UP * bounds.size.y * 0.5 * model.scale.x
+		-(model.basis * bounds.get_center()) + Vector3.UP * bounds.size.y * 0.5 * model.scale.x
 	)
+	for body in model.find_children("*", "MeshInstance3D", true, false):
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(model)
+	var shadow := MeshInstance3D.new()
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var plane := PlaneMesh.new()
+	plane.size = (footprint * model.scale.x * 1.24 + Vector2(.008, .008)).min(room * 1.1)
+	shadow.mesh = plane
+	shadow.position = center + Vector3(.002, .0006, .003)
+	shadow.material_override = _shadow
+	_items.add_child(shadow)
 	return holder
 
 
 func _lift() -> void:
+	for id in _hooks:
+		_hooks[id].hover(id == _hover)
 	for key: int in _drawn:
 		var node: Node3D = _drawn[key]
 		var raised: bool = key == _hover or (key < 0 and -1 - key == _hover_belt)
@@ -242,9 +467,9 @@ static func _relative(node: Node3D, ancestor: Node3D) -> Transform3D:
 	return result
 
 
-static func _flat(color: Color) -> StandardMaterial3D:
+static func _thread_material() -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color
+	material.vertex_color_use_as_albedo = true
 	material.no_depth_test = false
 	return material

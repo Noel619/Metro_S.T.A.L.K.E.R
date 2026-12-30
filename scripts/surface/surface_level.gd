@@ -56,16 +56,11 @@ const SKY_SECONDS: float = 10.0
 const DEFAULT_HOUR: float = 10.0
 ## Lo que se queda la imagen al morir todos antes de volver al depósito.
 const GAME_OVER_SECONDS: float = 4.0
-const HELP: String = (
-	"WASD andar · Mayús correr · C agacharse · Q/E asomarse · Espacio saltar o encaramarse"
-	+ " · T linterna · F usar · botón izquierdo (mantener): trabajar (el volante de la compuerta)"
-	+ "\nPara volver: todos en la esclusa y la compuerta cerrada · F3 lo que perciben los perros"
-	+ " · F1 ocultar · Esc soltar el ratón"
-)
-
 var plan: CityPlan
 var city: City
 var env: SurfaceEnv
+var winter: Winter
+var interiors: Interiors
 var stimuli: Stimuli
 var ripples: InkRipples
 var tracks: Tracks
@@ -73,6 +68,7 @@ var world: DepotWorld
 var items: WorldItems
 var hatch: Hatch
 var jauria: SurfacePack
+var cornejas := preload("res://scripts/world/cornejas.gd").new()
 var wounds: Wounds
 var sites: SurfaceSites
 var chalk: ChalkMarks
@@ -89,7 +85,7 @@ var _sky_clock: float = 0.0
 var _leave_clock: float = 0.0
 ## Se ha abierto la compuerta en esta visita: ya se puede volver.
 var _armed: bool = false
-var _label: Label
+var _help: FieldHelp
 
 
 func _ready() -> void:
@@ -111,7 +107,7 @@ func _ready() -> void:
 	city.name = "Ciudad"
 	add_child(city)
 	if plan.is_loaded():
-		city.build(plan)
+		city.build(plan, _service_transport)
 	else:
 		push_error("No se puede abrir el plano de la ciudad: " + plan.error)
 	env = SurfaceEnv.new()
@@ -163,13 +159,40 @@ func _ready() -> void:
 	_players.add_child(_player_spawner)
 	_player_spawner.spawn_path = _player_spawner.get_path_to(_players)
 	_add_help()
+	add_child(Soundscape.new())
+	add_child(FrontDesk.new())
 	_apply_sky()
+	winter = Winter.new()
+	winter.name = "Invierno"
+	add_child(winter)
+	cornejas.name = "Cornejas"
+	add_child(cornejas)
+	var districts := Districts.new()
+	districts.name = "Distritos"
+	add_child(districts)
+	interiors = Interiors.new()
+	interiors.name = "Portales"
+	add_child(interiors)
+	var exposure := Exposure.new()
+	exposure.name = "Respiracion"
+	add_child(exposure)
 	GameState.clock_running = true
 	get_viewport().use_occlusion_culling = true
+	NetSession.peer_left.connect(_departed)
+	NetSession.ended.connect(_disconnected)
 	if multiplayer.is_server():
 		_start_as_host()
 	else:
 		_sync.report({"variant": _variant})
+
+
+## La construcción de los 48 sectores puede durar más que el tiempo de espera
+## de ENet. Se atiende el transporte entre sectores sin despachar RPC sobre
+## una escena a medio construir. Los entregará MultiplayerAPI al terminar.
+func _service_transport() -> void:
+	var peer: ENetMultiplayerPeer = multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		peer.poll()
 
 
 func _process(delta: float) -> void:
@@ -181,9 +204,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if FrontDesk.inspecting:
+		return
 	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_P:
+		Archive.read(get_tree())
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F1:
-		_label.visible = not _label.visible
+		_help.toggle()
 
 
 ## El jugador de este equipo, si ya ha aparecido.
@@ -221,12 +248,35 @@ static func yaw_towards(direction: Vector2) -> float:
 	return atan2(-plan_direction.x, plan_direction.y)
 
 
+func _departed(peer: int) -> void:
+	if not multiplayer.is_server():
+		return
+	interiors.inside.erase(peer)
+	var player := Player.find(get_tree(), peer)
+	if player != null:
+		if player.held_item() != null:
+			player.held_item().force_drop()
+		player.remove_from_group(Player.GROUP)
+		player.queue_free()
+	var remaining := players()
+	if not remaining.is_empty() and remaining.all(func(p: Player) -> bool: return p.condition.dead):
+		EventBus.game_over.emit()
+
+
+func _disconnected() -> void:
+	if DisplayServer.get_name() != "headless":
+		set_process(false)
+		FrontDesk.connection_lost(get_tree())
+
+
 func _start_as_host() -> void:
 	await _sync.wait()
 	world.load_state({})
 	SaveSystem.restore_parked()
 	# Al llegar, la compuerta está cerrada: la cerró la guardia detrás del último.
-	world.set_values("compuerta", {"abierta": false, "giro": 0.0})
+	var resume: Dictionary = GameState.flags.get("reanudar", {})
+	_armed = resume.get("armed", false)
+	world.set_values("compuerta", {"abierta": resume.get("hatch", false), "giro": 0.0})
 	hatch.snap()
 	# La primera vez en la partida: el botín y la flecha de tu padre.
 	sites.seed_loot()
@@ -237,8 +287,10 @@ func _start_as_host() -> void:
 	_sync.peer_ready.connect(
 		func(peer: int, info: Dictionary) -> void:
 			_spawn_player(peer, String(info.get("variant", "chico")))
+			cornejas.sync_peer(peer)
 	)
 	_give_back_what_they_carried.call_deferred()
+	interiors.restore()
 	jauria.start()
 	sites.carve(jauria.nav)
 	EventBus.game_over.connect(_on_game_over)
@@ -265,7 +317,7 @@ func _spawn_player(peer: int, variant: String) -> void:
 	var used: Array[int] = []
 	for player: Player in players():
 		used.append(player.slot)
-	var slot: int = 0
+	var slot: int = Sortie.slots.get(peer, 0)
 	while used.has(slot):
 		slot += 1
 	_player_spawner.spawn({"peer": peer, "variant": variant, "slot": slot})
@@ -397,10 +449,11 @@ static func _upright(forward: Vector3) -> Basis:
 ## (y se ha abierto en esta visita), se baja.
 func _watch_leaving(delta: float) -> void:
 	var everyone: Array[Player] = players()
-	var ready_to_leave: bool = _armed and not hatch.is_open() and not everyone.is_empty()
+	var alive := everyone.any(func(p: Player) -> bool: return not p.condition.dead)
+	var ready_to_leave: bool = _armed and not hatch.is_open() and alive
 	if ready_to_leave:
 		for player: Player in everyone:
-			if not in_lock(player.global_position):
+			if not player.condition.dead and not in_lock(player.global_position):
 				ready_to_leave = false
 				break
 	_leave_clock = _leave_clock + delta if ready_to_leave else 0.0
@@ -422,14 +475,10 @@ func _apply_sky() -> void:
 
 
 func _add_help() -> void:
-	var layer: CanvasLayer = CanvasLayer.new()
-	layer.name = "Ayuda"
-	add_child(layer)
-	_label = Label.new()
-	_label.text = HELP
-	_label.position = Vector2(16, 12)
-	_label.add_theme_font_size_override("font_size", 14)
-	_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	_label.add_theme_color_override("font_outline_color", Color(0.1, 0.09, 0.08))
-	_label.add_theme_constant_override("outline_size", 4)
-	layer.add_child(_label)
+	_help = FieldHelp.new()
+	add_child(_help)
+	_help.setup(true)
+
+
+func has_opened() -> bool:
+	return _armed

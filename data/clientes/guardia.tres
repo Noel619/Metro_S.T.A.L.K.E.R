@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CustomerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/depot/customer_data.gd" id="1_cliente"]
+
+[resource]
+script = ExtResource("1_cliente")
+id = &"guardia"
+signature = "Mijaíl, guardia"
+variant = "chico"
+cloth_color = Color(0.25, 0.37, 0.33, 1)
+wants_categories = Array[int]([2])
+wants_items = Array[StringName]([&"reloj_oficial"])
+buy_factor = 1.12
+sells = Array[StringName]([&"clavos"])
+sell_factor = 1.15
+buy_note = "El reloj del capitán."
+sell_note = "Me quedan pocas.\nSon %d rublos."
+job_item = &"reloj_oficial"
+job_text = "El reloj del capitán"
+job_pay = 147
+job_days = 5
+job_hint = "Cuartel de bomberos, al sur"

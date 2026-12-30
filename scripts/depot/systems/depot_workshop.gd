@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 			items, (player as Player).eye_position() - Vector3(0, 0.6, 0)
 		)
 	if total > 0.0:
-		GameState.add_dose(total * DOSE_RATE * delta)
+		GameState.add_dose(total * DOSE_RATE * delta * (0.5 if Improvements.owns(1) else 1.0))
 
 
 func _on_item_worked(
@@ -108,7 +108,9 @@ func _held_long(player: Player, item: Carryable, amount: float, needed: float) -
 func brush(item: Carryable, amount: float) -> void:
 	if amount <= 0.0 or item.state.contamination <= 0.0 or not sink.holds(item):
 		return
-	var left: float = maxf(0.0, item.state.contamination - amount * BRUSH_RATE)
+	var left: float = maxf(
+		0.0, item.state.contamination - amount * BRUSH_RATE * (1.5 if Improvements.owns(0) else 1.0)
+	)
 	item.set_values({"contamination": left})
 	items.puff.rpc(item.body().global_position + Vector3(0, 0.1, 0), 0.3, Color(0.8, 0.85, 0.9))
 

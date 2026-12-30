@@ -63,13 +63,13 @@ func spawn_item(
 
 ## Pone en el mundo un objeto con su estado (uno guardado, o uno que sale de otro
 ## sitio: de una caja, de la mano de un cliente). Solo el anfitrión.
-func spawn_state(state: ItemState, where: Transform3D) -> Node3D:
+func spawn_state(state: ItemState, where: Transform3D, to_hand := false) -> Node3D:
 	if not multiplayer.is_server() or state.data == null:
 		return null
 	if state.uid <= 0:
 		state.uid = _next_uid
 	_next_uid = maxi(_next_uid, state.uid + 1)
-	return _spawner.spawn({"state": state.to_dict(), "where": where}) as Node3D
+	return _spawner.spawn({"state": state.to_dict(), "where": where, "to_hand": to_hand}) as Node3D
 
 
 ## Pone un objeto nuevo en las manos de [param player] (sale de la caja de los
@@ -81,16 +81,7 @@ func give(player: Player, item_id: StringName, extra: Dictionary = {}) -> Carrya
 	if state.data == null:
 		return null
 	state.extra = extra.duplicate(true)
-	var where: Transform3D = player.hold_transform(state.data.weight)
-	var holder: Node3D = spawn_state(state, where)
-	var item: Carryable = holder.find_child("Carryable", true, false) as Carryable
-	var peer: int = player.peer_id
-	get_tree().create_timer(GIVE_DELAY).timeout.connect(
-		func() -> void:
-			if is_instance_valid(item):
-				item.give_to(peer)
-	)
-	return item
+	return give_state(player, state)
 
 
 ## Pone en las manos de [param player] un objeto que ya existía en otro sitio (lo
@@ -100,7 +91,7 @@ func give_state(player: Player, state: ItemState) -> Carryable:
 		return null
 	if player.held_item() != null:
 		return null
-	var holder: Node3D = spawn_state(state, player.hold_transform(state.data.weight))
+	var holder: Node3D = spawn_state(state, player.hold_transform(state.data.weight), true)
 	if holder == null:
 		return null
 	var item: Carryable = holder.find_child("Carryable", true, false) as Carryable
@@ -243,6 +234,7 @@ func _build(values: Dictionary) -> Node:
 	body.add_child(interactable)
 	var carryable: Carryable = Carryable.new()
 	carryable.name = "Carryable"
+	carryable.to_hand = values.get("to_hand", false)
 	carryable.state = state
 	carryable.synced_state = state.to_dict()
 	body.add_child(carryable)
@@ -261,6 +253,11 @@ static func _state_sync() -> MultiplayerSynchronizer:
 	config.add_property(path)
 	config.property_set_spawn(path, true)
 	config.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	# Un invitado tardío recibe el estado actual, aunque la creación fuera una entrega.
+	var hand_path := NodePath("Carryable:to_hand")
+	config.add_property(hand_path)
+	config.property_set_spawn(hand_path, true)
+	config.property_set_replication_mode(hand_path, SceneReplicationConfig.REPLICATION_MODE_NEVER)
 	var sync: MultiplayerSynchronizer = MultiplayerSynchronizer.new()
 	sync.name = "EstadoSync"
 	sync.replication_config = config

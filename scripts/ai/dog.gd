@@ -6,16 +6,15 @@ extends CharacterBody3D
 ## le pide, y se pone la pose que toca. Los demás equipos lo reciben replicado
 ## (dónde está, hacia dónde mira, su paso, su pose y lo que mira) y lo animan.
 ##
-## Anima como los jugadores: la pose cambia 12 veces por segundo, "a saltos"; la
-## cabeza ([DogLook]) sigue lo que le interesa con suavidad.
+## Los cambios de marcha conservan la fase de la zancada. DogLook añade la mirada.
 
 enum Gait { STILL, STALK, WALK, TROT, GALLOP }
 
 const GROUP: StringName = &"perros"
 const MODELS: Dictionary = {
-	"vieja": "res://assets/models/perro_vieja.glb",
-	"pardo": "res://assets/models/perro_pardo.glb",
-	"negro": "res://assets/models/perro_negro.glb",
+	"vieja": "res://assets/models/jauria_vieja.glb",
+	"pardo": "res://assets/models/jauria_pardo.glb",
+	"negro": "res://assets/models/jauria_negro.glb",
 }
 ## Velocidad de cada paso (m/s), los metros que avanza cada ciclo de su animación
 ## (tools/blender/perro_anim.py) y su animación.
@@ -40,7 +39,6 @@ const POSES: Dictionary = {
 	&"aullar": &"aullar",
 	&"morder": &"morder",
 }
-const ANIMATION_FPS: float = 12.0
 const BLEND_TIME: float = 0.2
 const GRAVITY: float = 9.8
 const ACCELERATION: float = 9.0
@@ -78,7 +76,7 @@ var nav: CityNav
 var _model: Node3D
 var _player: AnimationPlayer
 var _look: DogLook
-var _pending: float = 0.0
+var _last_gait: int = Gait.STILL
 var _played: StringName = &""
 var _goal: Vector3 = Vector3.INF
 var _path: PackedVector2Array = PackedVector2Array()
@@ -140,7 +138,9 @@ func setup(new_coat: String, new_index: int, size: float) -> void:
 func _process(delta: float) -> void:
 	if _look != null:
 		_look.target = look_point
-		_look.sniff = move_toward(_look.sniff, 1.0 if sniffing else 0.0, delta * 3.0)
+		_look.sniff = move_toward(
+			_look.sniff, 1.0 if sniffing and pose != &"olfatear" else 0.0, delta * 3.0
+		)
 	_animate(delta)
 
 
@@ -186,7 +186,6 @@ func stop(new_pose: StringName = &"quieto") -> void:
 func set_pose(new_pose: StringName) -> void:
 	if new_pose != pose or not POSES.has(new_pose):
 		pose = new_pose if POSES.has(new_pose) else &"quieto"
-		_played = &""
 
 
 ## Se gira hacia [param where] (quieto).
@@ -288,16 +287,36 @@ func _flat_distance(point: Vector3) -> float:
 func _animate(delta: float) -> void:
 	if _player == null:
 		return
+	# El cierre de las mandíbulas coincide con los 350 ms del golpe de la manada.
+	# Deja terminar la sacudida aunque el anfitrión ya haya ordenado la retirada.
+	if _played == &"morder" and _player.is_playing() and _player.current_animation_position < .52:
+		_player.advance(delta)
+		return
 	var animation: StringName = POSES.get(pose, &"quieto")
-	var scale: float = 1.0
-	if gait != Gait.STILL and move_speed > 0.2:
-		animation = GAIT_ANIMATIONS[gait]
-		scale = move_speed / float(CYCLES[gait]) * _player.get_animation(animation).length
+	var scale := 1.0
+	var stride := gait if move_speed > .2 else Gait.STILL
+	if stride != Gait.STILL:
+		animation = GAIT_ANIMATIONS[stride]
+		scale = (
+			move_speed
+			/ (float(CYCLES[stride]) * _model.scale.x)
+			* _player.get_animation(animation).length
+		)
+	elif animation == &"morder":
+		scale = _player.get_animation(animation).length * .455 / Pack.BITE_DELAY
 	if animation != _played:
+		var transfer := stride != Gait.STILL and _last_gait != Gait.STILL
+		var phase := (
+			_player.current_animation_position / _player.current_animation_length
+			if transfer
+			else 0.
+		)
 		_played = animation
-		_player.play(animation, BLEND_TIME)
+		_last_gait = stride
+		_player.play(
+			animation, .07 if animation == &"morder" else (.105 if transfer else BLEND_TIME)
+		)
+		if transfer:
+			_player.seek(phase * _player.get_animation(animation).length)
 	_player.speed_scale = scale
-	_pending += delta
-	if _pending >= 1.0 / ANIMATION_FPS:
-		_player.advance(_pending)
-		_pending = 0.0
+	_player.advance(delta)

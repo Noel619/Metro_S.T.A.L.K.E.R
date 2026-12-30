@@ -81,6 +81,10 @@ func _process(delta: float) -> void:
 	if _needle == null or items == null:
 		return
 	var reading: float = radiation_at(items, item.body().global_position, item)
+	if item.holder_peer == multiplayer.get_unique_id():
+		var carrier := Player.find(get_tree(), item.holder_peer)
+		if carrier and carrier.optics:
+			reading = maxf(reading, carrier.optics.ambient_risk)
 	var target: float = DOSIMETER_SWEEP * clampf(reading / DOSIMETER_FULL, 0.0, 1.0)
 	# La aguja tiene inercia: se pasa un poco y oscila antes de pararse.
 	_needle_speed += (target - _needle_angle) * NEEDLE_SPRING * delta

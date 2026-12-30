@@ -1,8 +1,7 @@
 class_name DogLook
 extends SkeletonModifier3D
 ## La cabeza de un perro (F3-10): sigue lo que le interesa (un ruido, una presa)
-## y, al seguir un rastro, baja el hocico al suelo. Va encima de la animación, así
-## que el cuerpo se mueve "a saltos" y la cabeza con suavidad.
+## y, al seguir un rastro, baja el hocico al suelo. Se superpone a la marcha.
 
 ## Reparto del giro entre el cuello y la cabeza.
 const SHARES: Dictionary = {&"Neck": 0.55, &"Head": 0.45}

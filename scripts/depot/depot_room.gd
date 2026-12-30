@@ -134,7 +134,12 @@ func _furniture() -> void:
 	place("tablero_herramientas", Vector3(HALF_W, 1.05, BENCH_CENTER.z), -90.0)
 	place("flexo", Vector3(4.28, BENCH_TOP, -1.02), 180.0).name = "Flexo"
 	place("mesa_planificacion", PLANNING_CENTER)
-	place("tablero_pared", Vector3(PLANNING_CENTER.x, 1.05, BACK))
+	var board: Node3D = place("tablero_pared", Vector3(PLANNING_CENTER.x, 1.05, BACK + 0.045))
+	var dispatches: DispatchBoard = DispatchBoard.new()
+	dispatches.name = "Recados"
+	board.add_child(dispatches)
+	place("flexo", Vector3(2.14, 0.79, -3.38), 30.0).name = "Flexo_recados"
+	_planning_notebook()
 	place("estufa", STOVE_CENTER).name = "Estufa"
 	place("alfombra", Vector3(-2.65, FLOOR + 0.002, -2.45))
 	place("perchero", Vector3(0.75, FLOOR, -2.1), 35.0)
@@ -166,6 +171,20 @@ func _furniture() -> void:
 	_static.add_child(tally)
 
 
+## El cuaderno de la mesa se abre también con F. Se mantiene fijo para
+## que siga disponible aunque otro jugador esté dibujando.
+func _planning_notebook() -> void:
+	var notebook: Node3D = place("cuaderno_abierto", Vector3(2.52, 0.792, -3.12), -14.0)
+	var body: RigidBody3D = notebook.find_children("*", "RigidBody3D", true, false)[0]
+	body.freeze = true
+	var action: Interactable = Interactable.new()
+	action.verb = &"mirar"
+	body.add_child(action)
+	action.interacted.connect(
+		func(player: Player) -> void: player.notebook.toggle(get_viewport().get_camera_3d())
+	)
+
+
 func _lights() -> void:
 	for lamp: Array in [
 		["Mostrador", LAMP_COUNTER, 2.1],
@@ -181,7 +200,7 @@ func _lights() -> void:
 		var bounce: OmniLight3D = OmniLight3D.new()
 		bounce.name = "Rebote"
 		bounce.light_color = light.light_color
-		bounce.light_energy = lamp[2] * 0.22
+		bounce.light_energy = lamp[2] * 0.13
 		bounce.omni_range = 9.0
 		bounce.omni_attenuation = 0.4
 		bounce.light_specular = 0.0
@@ -190,6 +209,9 @@ func _lights() -> void:
 	var desk: OmniLight3D = add_light("Luz_Flexo", Vector3(3.9, BENCH_TOP + 0.36, -1.02), 0.7)
 	desk.omni_range = 2.2
 	desk.shadow_enabled = false
+	var reading: OmniLight3D = add_light("Luz_Recados", Vector3(2.28, 1.14, -3.16), 0.32)
+	reading.omni_range = 1.15
+	reading.shadow_enabled = false
 
 
 ## Los carteles de las categorías, escritos por ti en papel nuevo y pegados al
@@ -250,7 +272,7 @@ func add_light(light_name: String, where: Vector3, energy: float) -> OmniLight3D
 	light.name = light_name
 	light.position = where
 	light.light_color = Color(1.0, 0.8, 0.56)
-	light.light_energy = energy
+	light.light_energy = energy * .65
 	light.shadow_enabled = true
 	light.omni_range = 7.5
 	# Que llegue a los muros: la sala es grande para una bombilla.

@@ -43,18 +43,92 @@ Gestión acogedora bajo tierra · Exploración de terror en la superficie · 3D 
 
 ## 0. Estado del proyecto
 
+### Tumansk 0.2.12 · Fuego cruzado
+
+Si oyes disparos en la plaza, mira también las calles laterales. Una tercera patrulla puede intervenir. Si un grupo se retira a curar a un herido, los demás pueden seguir peleando. Los Desertores llevan carabinas. Las tablas que protegen los costados de algunos portales detienen balas y dejan el paso central abierto.
+
+Hay siete viajeros que puedes seguir entre la calle y el andén. Busca a los correos Matvéi y Yegor en el bar o a Semyón y Klim en el taller. Lleva una venda limpia en la mano, pulsa **H** y ofrécesela a uno de ellos. Si la usa durante su viaje, podrá contarte dónde la necesitó. Una baja permanente puede dejar a un compañero viajando solo y cortar una ruta de suministro.
+
+[Qué cambia con las entregas, cómo funcionan las treguas y qué queda pendiente](docs/CIUDAD_VIVA.md)
+
+### Tumansk 0.2.11 · El regreso de Zoya
+
+El vigía y su compañero eligen blanco, recargan y pueden auxiliarse. Si te dan el alto, rompe la línea de visión. Una herida de bala sangra hasta que la vendas.
+
+Zoya lleva un bolso de botica con una cruz. A su regreso, búscala junto al bar o en la segunda cama de la enfermería. Pregúntale por el viaje. Cada caja de ampollas que deje en el estante cubre una consulta.
+
+#### Las rutas de los vivos
+
+[Estado de las doce fases, alcance y pruebas de la ciudad autónoma](docs/CIUDAD_VIVA.md)
+
+Pregunta a Sasha o Lev por la radio. Los relatos salen de encuentros entre patrullas, jaurías y caminantes. En la calle busca las marcas de color de las bandas, los restos de campamentos y los casquillos. Las rutas siguen activas mientras trabajas en la consigna.
+
+#### El vuelo de las cornejas
+
+[La Jauría, las patrullas y la fauna del exterior](docs/EXTERIOR.md)
+
+Si las cornejas salen de golpe de un solar, detente y escucha. Puede haber perros cerca. Una patrulla también puede oír los graznidos. De noche, deja de andar un momento al llegar a un paso subterráneo. A veces los pasos siguen sonando.
+
+#### Las manos de la consigna
+
+[Cómo se sujeta y se usa cada objeto](docs/AGARRES.md)
+
+Coge la palanca con **F**. Mira la persiana atascada y mantén el botón izquierdo. Cuando la segunda mano se apoye en la barra, tira del ratón hacia abajo. Repite el gesto hasta que se suelte y usa **F** para levantarla.
+
+[Equipo exterior y evaluación del primer turno](docs/ARRANQUE.md)
+
+Pulsa **I** con una pieza en la mano para guardarla. La palanca y la cizalla se atan al lateral izquierdo. La máscara y la cuerda cuelgan a la derecha. Debajo del cinturón cabe un solo bulto. Haz clic sobre cada pieza para soltarla.
+
+[Cómo leer la estación y el reloj · guía visual de la interfaz](docs/INMERSION.md)
+
+[El último andén · conversaciones, recados y viajeros](docs/VIDAS.md)
+
+Pulsa **H** cerca de un vecino para conversar y **F7** para consultar los horarios. En el bar entre el comedor y la enfermería puedes conocer a las expediciones de Dársena, Abedules y Línea Sur.
+
+[Estación de metro · guía de servicios y capturas](docs/ANDEN.md)
+
+Cruza los cuatro arcos frente a la consigna. En el andén hay dos vagones habitados, un mercado, un comedor, una enfermería y dos túneles de servicio. Mira las placas pequeñas con las manos libres y usa **F**. El manual de **F6** incluye indicaciones.
+
+[Los ocho barrios · 36 capturas de fachadas e interiores](docs/BARRIOS.md)
+
+En 85 edificios, sigue la flecha del vestíbulo hacia las salas de la planta baja. Hay suministros entre los puestos del mercado, en el supermercado de Mineros 7 y en las salas de los demás edificios ampliados.
+
+[Galería de amenazas en 3D](docs/AMENAZAS.md) · [Animaciones de los siete enemigos · 27 s](docs/capturas/movimiento.mp4)
+
+Desde la portada, abre **Amenazas en 3D** y pulsa ↑ o ↓ para recorrer los movimientos. F alterna entre acción y reposo. Espacio congela la pose para verla desde cualquier ángulo.
+
+[Guía de juego y comprobación de las fases](docs/INVIERNO.md) · [Tráiler](docs/capturas/invierno.mp4)
+
+![Desde la zona de evacuación se distingue la cúpula del metro al caer la tarde](docs/capturas/invierno_plaza.jpg)
+
+La consigna abre en una estación donde aún queda gente. Arriba, el viento levanta la nieve entre coches abandonados. Hay un nombre en el registro de la farmacia que no debería estar allí. Sigue ese rastro y vuelve antes de quedarte sin aire.
+
+| La avenida | Mineros 7 |
+|---|---|
+| ![Coches abandonados](docs/capturas/invierno_avenida.jpg) | ![Farmacia](docs/capturas/invierno_mineros.jpg) |
+
 | | |
 |---|---|
-| **Fase actual** | Fase 0 terminada · Fase 1 (*Prueba de Tinta*) completa, a falta de tu aprobación · Fase 2 (*El Depósito jugable*) en curso · Fase 3 (*La Superficie jugable*) casi completa: se sube por la escalera, se saquea La Plaza con la Jauría al acecho y se vuelve, y ya está el botín que se junta arriba (F3-18); falta el sonido (aplazado) y recorrer las casas grandes |
+| **Fase actual** | Alfa en desarrollo. Campaña con desenlace, economía, supervivencia y cooperativo en pruebas. |
 | **Motor** | Godot 4.7.2 |
 | **Plataforma** | PC (Windows; la build de Linux sale casi gratis) |
 | **Idioma** | Solo español |
 | **Calidad objetivo** | Lista para publicarse, aunque por ahora no se publique |
 | **Equipo de referencia** | Ryzen 7 8700G con su gráfica integrada (Radeon 780M) |
-| **Siguiente hito** | H1 · *Prueba de Tinta* (Fase 1) y H2 · *El depósito abre* (Fase 2) |
+| **Siguiente hito** | Validar la campaña completa a pie, el equilibrio y los tiempos de fotograma en la Radeon 780M. |
 | **La ciudad** | Plano completo fijado: [docs/CIUDAD.md](docs/CIUDAD.md) · Maqueta en 3D: `scenes/debug/maqueta_ciudad.tscn` (F6 en el editor) |
 
-**Para abrirlo**: instala Godot 4.7.2, importa `project.godot` y pulsa F5. Se abre **el depósito jugable** el primer día (o donde lo dejaste: se guarda al dormir; con `-- --nueva` se empieza de cero): WASD para andar, el ratón para mirar, F para coger, soltar, usar y leer, el botón izquierdo mantenido para trabajar con lo que llevas (barrer, fregar, atornillar, pagar, comer…), el botón derecho para acercar un objeto y girarlo y la rueda para el precio de una etiqueta o los billetes de un fajo. Con F9 abres la partida a otro jugador y con F10 te unes a una. Cómo se juega, en [docs/DEPOSITO.md](docs/DEPOSITO.md). El visor del estilo de la Fase 1 sigue en `scenes/style/visor_estilo.tscn` (F6 en el editor): ← → cambian de diorama, C de cámara, ↑ ↓ suben o bajan el miedo, L enciende la linterna y F1 abre el panel de depuración (hora, clima, miedo, radiación y estilo). Todo lo demás (herramientas, órdenes, pipelines) está en [docs/DESARROLLO.md](docs/DESARROLLO.md).
+Importa `project.godot` con Godot 4.7.2 y pulsa **F5**. Firma la escritura o elige **Continuar**. Abre el manual del primer día con **F6**, los recados con **J** y el expediente con **P**. **F2** abre los ajustes y permite guardar y salir.
+
+### Primera expedición · Los recados de la consigna
+
+Al empezar una partida nueva, mira el tablero sobre la mesa del fondo. **J** abre los tres recados y la nota de tu padre. Pasa las hojas con **A y D** o con la rueda. También puedes acercarte y leer cada papel con **F**. El reloj sigue corriendo mientras lees.
+
+Empieza por *El último carrete*. Lleva la palanca del banco, sube por las escaleras al fondo del pasillo y reconoce el quiosco por el dibujo. Con **I** guardas lo que llevas y con **Tab** dibujas tu propia ruta. A la vuelta, abre la persiana y deja el objeto en el mostrador entre las 9 y las 19. Cobra el fajo con **F**. El recado queda marcado como pagado y la venta aparece en el libro.
+
+| La mesa al empezar | La pista de Lev |
+|---|---|
+| ![Tablero y cuaderno del depósito](docs/capturas/recados_mesa.jpg) | ![El último carrete](docs/capturas/recados_quiosco.jpg) |
 
 ### Así se ve ahora (Prueba de Tinta, completa)
 
@@ -94,7 +168,7 @@ El chico y la chica, también generados por código: modelo, esqueleto, animacio
 | ![La ventanilla de la consigna desde el pasillo](docs/capturas/fase2_estacion_ventanilla.jpg) | ![El puesto de la sopa y la vendedora](docs/capturas/fase2_estacion_puesto.jpg) |
 | ![El pasillo: la administración, el buzón y el contenedor](docs/capturas/fase2_estacion_pasillo.jpg) | ![La arquería, el tablón de avisos y la estación al fondo](docs/capturas/fase2_estacion_arcos.jpg) |
 
-La antigua consigna de la estación, de 9 × 7 m, y el pasillo que se recorre, con el primer día entero (limpiar, la bombilla, la persiana, la estufa, las cajas del antiguo dueño), la descontaminación, el banco de trabajo, las etiquetas, el mostrador con tres clientes que compran, venden, regatean y dejan encargos, el libro de cuentas, el impuesto, la comida, el hambre y el día que termina al dormir. Sin sonido por ahora. Todo funciona igual con dos jugadores. Detalles en [docs/DEPOSITO.md](docs/DEPOSITO.md).
+La antigua consigna de la estación, de 9 × 7 m, y el pasillo que se recorre, con el primer día entero (limpiar, la bombilla, la persiana, la estufa, las cajas del antiguo dueño), la descontaminación, el banco de trabajo, las etiquetas, el mostrador con ocho clientes que compran, venden, regatean y dejan encargos, el libro de cuentas, el impuesto, la comida, el hambre y el día que termina al dormir. Se oyen la estación y el exterior al acercarse a la escalera. El cooperativo sigue en pruebas. Detalles en [docs/DEPOSITO.md](docs/DEPOSITO.md).
 
 ### El plano de la ciudad
 
@@ -170,7 +244,7 @@ Tienen su colisión hecha a mano (los escalones y las escaleras son rampas) y di
 | ![Los trasteros del primer patio, a la sombra de las casas: con la linterna, una caseta abierta](docs/capturas/fase3_trasteros.jpg) | ![El palomar y los trasteros del patio](docs/capturas/fase3_palomar.jpg) |
 | ![Las tiendas de la evacuación en la plaza de la Estación](docs/capturas/fase3_tiendas.jpg) | ![El centro de transformación: el refugio](docs/capturas/fase3_transformador.jpg) |
 
-Se sube por las escaleras mecánicas del depósito hasta la esclusa del vestíbulo, se abre la compuerta girando el volante y se sale a La Plaza; se vuelve entrando en la esclusa y cerrando la compuerta. Todo en primera persona y sin marcadores: lo que sabes de la ciudad es lo que ves, lo que oyes (que aún se ve en ondas de tinta: el sonido está aplazado, [D-061](docs/DECISIONES.md)) y lo que dibujas.
+Se sube por las escaleras mecánicas del depósito hasta la esclusa del vestíbulo, se abre la compuerta girando el volante y se sale a La Plaza; se vuelve entrando en la esclusa y cerrando la compuerta. Todo en primera persona y sin marcadores: lo que sabes de la ciudad es lo que ves, lo que oyes (con ondas de tinta y subtítulos opcionales) y lo que dibujas.
 
 - **El cuerpo:** agacharse, asomarse, correr con aliento, saltar, encaramarse y trepar por escaleras y cuerdas. Cada paso suena según el suelo, la postura y el peso, y lo suelto de la mochila tintinea. Cuánto se te ve depende de la luz de la hora, la sombra, el techo, la silueta contra el cielo y el movimiento.
 - **Lo que llevas:** la mochila en cuadrícula (abrirla es arrodillarse) y el cinturón; la brújula, el reloj (R), el podómetro y los prismáticos; lo que se lanza para distraer, el despertador y la tiza.
@@ -220,7 +294,7 @@ Lo que se puede ir juntando arriba, de lo más común a lo muy raro: **35 objeto
 | Historia | Mínima. Bajo tierra se formó un **gobierno civil** en la red de túneles, y por eso las instalaciones de dentro están en buen estado. No se nombra la estación ni hay facciones |
 | Protagonista | Hijo o hija de un stalker, de los que suben a buscar lo que queda. Demasiado joven para el oficio. Se llama como tú, y eliges si es chico o chica al firmar la escritura |
 | Tu padre | En la superficie hay pocos rastros suyos, y ambiguos. La respuesta está al final |
-| Estación | Siempre segura. Solo se recorre un trozo pequeño: el depósito, el pasillo de delante y la salida |
+| Estación | Segura. Se recorren la consigna, el andén, los vagones y los dos túneles de servicio |
 | Moneda | **Rublos** |
 | Supervivencia | **Impuesto diario** suave por el local y **comer** cada día. El agua la da la estación |
 | Muerte | **Permanente.** Si mueres, pierdes la partida. En cooperativo, quien muere queda fuera y la partida sigue mientras quede alguien vivo |
@@ -235,15 +309,9 @@ Lo que se puede ir juntando arriba, de lo más común a lo muy raro: **35 objeto
 | Estilo visual | **Ilustración entintada** |
 | Producción 3D | **Modelos generados por código**: Blender 5 como módulo de Python, más generación dentro del motor |
 
-### Próximos pasos
+### Validación de la alfa
 
-1. **Fase 1**: revisar las capturas, el [vídeo](docs/capturas/fase1_dioramas.mp4) y las piezas de interfaz, y aprobar el estilo. Con eso empiezan de lleno las Fases 2 y 3.
-2. **Fase 2**: jugar el depósito en tu PC, del primer día a la primera venta y a dormir, y contarme qué falla, qué sobra o qué no se entiende sin textos. Pendiente: el sonido (cuando lo decidas).
-3. **La maqueta** (F3-15): abrirla en tu PC, recorrerla y medir el rendimiento con la tecla B (aquí no hay gráfica, solo puedo contar llamadas de dibujo y triángulos). Ahora, con los edificios del kit, las calles residenciales cuestan entre 900 y 1.250 llamadas: es la medida que más interesa.
-4. **Los edificios** (F3-16): revisar las capturas, recorrer con F6 los dioramas de edificios y los de los tres singulares, y verlos en la maqueta (Ctrl+4 y Ctrl+5: el vestíbulo y la Casa de los Sóviets). Lo siguiente serían los interiores de serie, el resto de los sitios clave y, si el rendimiento lo pide, juntar las piezas iguales de cada manzana.
-5. **La superficie** (Fase 3): subir desde el depósito (de 7 a 20 h la reja está abierta; la caja de tu padre tiene las ganzúas y la cizalla), saquear un quiosco y un trastero, subir al mirador, dibujar La Plaza en el cuaderno y volver, solo y con alguien. Y decirme si la Jauría asusta y si alguna muerte se siente injusta: es el criterio de la fase.
-6. **El botín** (F3-18): revisar las capturas de la mesa del botín o abrirla con F6 (`scenes/style/diorama_botin.tscn`; C cambia de cámara) y decir si sobra o falta algo, o si alguna rareza o algún precio no cuadra.
-7. Responder las [preguntas abiertas](#17-preguntas-abiertas) que quedan: dos son nuevas y salen de la maqueta.
+La [guía de invierno](docs/INVIERNO.md) detalla qué se ha implementado y qué falta comprobar. Los apartados de diseño que siguen describen el objetivo del juego terminado. Las casillas de la sección 14 indican el estado de las tareas y los criterios de salida de cada fase se comprueban por separado.
 
 ---
 
@@ -379,7 +447,7 @@ Pequeño a propósito: pocos metros cuadrados, cuidados al milímetro.
 | Para dormir | Un catre, una estufa, tus cosas |
 | Mesa de planificación | Tu cuaderno y el tablero de la pared, con tus páginas y el hilo de las rutas |
 
-**La estación**, de la que solo se recorre un trozo: el pasillo frente al depósito, el puesto de comida de al lado, el tablón de avisos, la escalera mecánica y la compuerta. El resto (gente, humo, luces) se ve y se oye, pero no se recorre.
+**La estación** conecta el pasillo de la consigna y la escalera de superficie con el andén habitado. Los vecinos dependen del generador y del reparto de comida. Las ayudas a la enfermería y al dormitorio dejan cambios visibles al día siguiente.
 
 ### 5.2 El primer día: limpiar
 
@@ -542,7 +610,7 @@ La ciudad es **una sola zona continua y grande**, sin pantallas de carga, dividi
 
 | # | Zona | Salida típica | Qué hay | Amenazas | Botín |
 |---|---|---|---|---|---|
-| 0 | **La Estación** | — | Tu depósito, el pasillo, la escalera, la compuerta. Es la última estación habitada hacia el norte y el este | Ninguna: es segura | — |
+| 0 | **La Estación** | — | Tu depósito, el andén habitado, los talleres, la escalera y la compuerta. Es la última estación habitada hacia el norte y el este | Ninguna: es segura | — |
 | 1 | **La Plaza** | 10–20 min | La plaza redonda del Trabajo, las torres de la avenida, el vestíbulo del metro, el paso subterráneo, el primer patio y la plaza de la Estación con el tren de la evacuación | La Jauría (a veces), radiación leve | Latas, ropa, chatarra, paquetes de correos |
 | 2 | **Los Bloques** | 20–40 min | Un microdistrito de jrushchovkas y bloques de 9 plantas, la Torre de 16, la escuela, dos guarderías, la farmacia y el universam de Mineros 7, los garajes y la playa | El Inquilino, la Jauría | Medicinas básicas, conservas, herramientas, objetos personales |
 | 3 | **La Avenida y el Mercado** | 30–60 min | La avenida de ocho carriles hasta el puente, el Mercado Central, los Grandes Almacenes, el cine, el depósito de trolebuses, el socavón y el paso subterráneo del Mercado | Saqueadores (vigía), el Llamador, la Jauría | Ropa, comida, electrónica, baterías |
@@ -1031,7 +1099,7 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 
 **Entregable**: dos dioramas a calidad final y la guía de estilo con los valores fijados.
 **Criterio de salida**: **tú apruebas el estilo**. Si no convence, se itera aquí; nunca se produce contenido sobre un estilo sin aprobar.
-**Estado**: 🟨 todas las tareas hechas; falta tu aprobación final del estilo. Revisión 1: aprobados el contorno, el tramado y los colores cálidos del depósito; el exterior estaba demasiado blanco y pálido, sin ambiente posapocalíptico, y el cielo no podía ser negro. Revisión 2: el exterior ya transmite la sensación; la noche, mucho más oscura, y el anochecer, algo más contenido. Revisión 3: menos chillón (menos saturación), sombras con luz en vez de negras, el rayado mucho más suave y un cielo nuevo, encapotado y sin manchas de tinta. Cierre: contorno de casco, huellas y ventisca, el kit completo de modelos (con el equipo y los muebles de la rama de modelos), el panel de depuración, las piezas de interfaz, las tipografías, el vídeo y el plano de la ciudad ([docs/ESTILO.md](docs/ESTILO.md), [docs/CIUDAD.md](docs/CIUDAD.md)).
+**Estado** 🟨 El ciclo del depósito se puede jugar solo y en pareja. Queda contrastar la experiencia con 2 o 3 personas.
 
 ### Fase 2: El Depósito jugable · tamaño L
 
@@ -1050,12 +1118,12 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 - [x] **F2-10** Tablón de encargos y libro de cuentas.
 - [x] **F2-11** Impuesto diario y comida (el puesto de al lado). *(Recibo a la mañana siguiente, precinto por deudas, hambre.)*
 - [x] **F2-12** El trozo de estación que se recorre: pasillo, puesto vecino, tablón de avisos y escalera mecánica.
-- [x] **F2-13** Respuesta táctil: sonidos, polvo y microanimaciones. *(Sin sonido por ahora, por decisión: polvo, papeles que se asientan, agujas con inercia, tapas, la lámpara que se balancea.)*
+- [x] **F2-13** Respuesta táctil con efectos, polvo, papel y microanimaciones.
 - [x] **F2-14** Todo sincronizado: dos jugadores pueden trabajar a la vez en el depósito. *(Lo cambia el anfitrión y lo ven todos; la prueba con dos instancias coge, barre y vende.)*
 
 **Entregable**: el depósito, del primer día sucio a la primera venta.
 **Criterio de salida**: se juega todo el recorrido sin una sola caja de texto, y lo prueban 2 o 3 personas: "¿da gusto?".
-**Estado**: 🟨 todas las tareas hechas; falta el criterio de salida: que lo jueguen 2 o 3 personas y digan si da gusto. Se juega el recorrido entero, del primer día sucio a la primera venta y a dormir, solo o con otro jugador ([docs/DEPOSITO.md](docs/DEPOSITO.md)). 104 tests y dos pruebas de red en verde. Queda para más adelante: el sonido (por decisión, por ahora no), mojar la fregona en el cubo y que los clientes busquen su camino en vez de seguir rutas fijas.
+**Estado** 🟨 El ciclo del depósito se puede jugar solo y en pareja. Queda contrastar la experiencia con 2 o 3 personas.
 
 ### Fase 3: La Superficie jugable · tamaño L
 
@@ -1073,32 +1141,32 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 - [x] **F3-10** **La Jauría**, completa: manada, líder, tanteo, rodeo, persecución, rastro de olor y de sangre, cebo.
 - [x] **F3-11** Miedo: manos, linterna y trazo que tiemblan; respiración; estilo que reacciona.
 - [x] **F3-12** Heridas básicas: mordeduras y sangrado.
-- [ ] **F3-13** Audio: oclusión, reverberación, ambiente dinámico, nieve. *(Aplazado por decisión: el ruido existe para la IA y se ve en ondas de tinta, [D-061](docs/DECISIONES.md).)*
+- [x] **F3-13** Audio con oclusión, reverberación, ambiente dinámico y nieve. Véase D-074.
 - [x] **F3-14** **Zona 1, La Plaza**: primero con geometría provisional y después estilizada, con al menos 3 rutas a cada objetivo. *(Con los edificios menores enteros y por dentro, el mirador, el refugio y las señales de la Jauría; Correos, el Gastronom, el Banco y el paso subterráneo esperan a que se recorran las casas grandes, [D-067](docs/DECISIONES.md).)*
 - [x] **F3-15** **Maqueta automática de la ciudad**: un generador en Godot lee `data/ciudad/plano.json` y levanta la ciudad entera en volúmenes sencillos (relieve, calles, edificios a su altura, escombros). Sirve para probar recorridos, vistas, sectores de carga y rendimiento antes de construir. *(Hecha: `scenes/debug/maqueta_ciudad.tscn`, con recorridos de las rutas, hitos a la vista, prueba de rendimiento y 48 sectores con dos niveles de detalle; ver [CIUDAD.md](docs/CIUDAD.md#15-la-maqueta).)*
-- [ ] **F3-16** Kit modular de arquitectura soviética para los tipos del plano (jrushchovka, bloque de 9 plantas, casa estalinista), con daños por nivel e interiores de serie. *(Hechos los exteriores de las 138 viviendas del plano, en cuatro familias, con sus daños y los falsos interiores que se ven por las ventanas, y los tres primeros edificios singulares: el vestíbulo del metro y el Edificio Partido, con su interior, y la Casa de los Sóviets con su torre; ver [DESARROLLO.md](docs/DESARROLLO.md#el-kit-de-arquitectura-f3-16). Faltan los interiores de serie que se recorren, el resto de los sitios clave y llevarlos a la maqueta.)*
-- [ ] **F3-17** **Red de tránsito de la ciudad** en 3D: calzadas, aceras, bordillos, plazas, sendas, camino, escaleras y el tablero del puente, con muros, pretiles, pasos de cebra, tapas y sumideros, encajados en el relieve y con colisión que se sube andando. *(Hecho en la maqueta todo lo que se pisa y las vías del tren y del tranvía, con la estación, la playa de vías, los desvíos, los topes y los pasos a nivel, y los modelos de detalle de las tapas, los sumideros y las traviesas: ver [CIUDAD.md](docs/CIUDAD.md#16-la-red-de-tránsito). Todo roto como debe estar (el firme levantado en placas, socavones sobre lo que reventó debajo, escombros, basura y farolas caídas, grietas, baches, tapas abiertas o robadas, bordillos que faltan o se han movido, pintura a trozos, óxido y matojos): ver [CIUDAD.md](docs/CIUDAD.md#17-la-superficie-rota). Falta el cruce del tranvía con el apartadero de la fábrica.)*
+- [x] **F3-16** Kit modular soviético con daños en fachadas e interiores de serie para los tipos del plano. Las variantes de interior y su acabado se siguen en F6-11.
+- [x] **F3-17** **Red de tránsito de la ciudad** en 3D: calzadas, aceras, bordillos, plazas, sendas, camino, escaleras y el tablero del puente, con muros, pretiles, pasos de cebra, tapas y sumideros, encajados en el relieve y con colisión que se sube andando. *(Hecho en la maqueta todo lo que se pisa y las vías del tren y del tranvía, con la estación, la playa de vías, los desvíos, los topes y los pasos a nivel, y los modelos de detalle de las tapas, los sumideros y las traviesas: ver [CIUDAD.md](docs/CIUDAD.md#16-la-red-de-tránsito). Todo roto como debe estar (el firme levantado en placas, socavones sobre lo que reventó debajo, escombros, basura y farolas caídas, grietas, baches, tapas abiertas o robadas, bordillos que faltan o se han movido, pintura a trozos, óxido y matojos): ver [CIUDAD.md](docs/CIUDAD.md#17-la-superficie-rota). Se añadieron los cruzamientos entre el tranvía y el apartadero.)*
 - [x] **F3-18** **El botín de la superficie**: los modelos 3D y las fichas de lo que se puede juntar arriba, de lo más común a lo muy raro, con su rareza y dónde se encuentra. *(Hechos 35 objetos en cuatro rarezas y la mesa del botín para revisarlos, a falta de tu revisión: ver [DESARROLLO.md](docs/DESARROLLO.md#el-botín-de-la-superficie-f3-18). Repartirlos por la ciudad llega con las zonas.)*
 
 **Entregable**: una salida de 10 a 20 minutos: subir por la escalera, llegar a un objetivo y volver.
 **Criterio de salida**: en las pruebas, los jugadores planifican antes de salir, dibujan su mapa, usan al menos dos rutas distintas y ninguna muerte se siente injusta.
-**Estado**: 🟨 casi completa: la salida se juega entera (subir, saquear La Plaza con la Jauría y volver, en solitario y en red), con el cuaderno, los instrumentos, las herramientas, el miedo y las heridas ([SUPERFICIE.md](docs/SUPERFICIE.md)). Quedan el sonido (aplazado, D-061), los interiores de las casas grandes (D-067) y tu prueba con el criterio de la fase. La ciudad: F3-15 hecha, F3-16 con los exteriores de las viviendas, los singulares y los menores, y F3-17 casi; F3-18 (el botín) hecha, a falta de tu revisión.
+**Estado** 🟨 Se puede explorar La Plaza, entrar en edificios y volver al depósito. Falta observar cómo planifican, navegan y perciben el peligro personas ajenas al desarrollo.
 
 ### Fase 4: El mundo vivo · tamaño L
 
 **Objetivo**: que la ciudad funcione sin el jugador, como en *Rain World*. Lo que pasa ahí fuera no depende de que estés mirando: tú eres un organismo más. Va antes del vertical slice porque todas las amenazas se construyen encima de este sistema.
 
-- [ ] **F4-01** Reloj del mundo: amanecer, día, anochecer y noche, compartido por todos los agentes.
-- [ ] **F4-02** Agentes con necesidades (comer, descansar, ponerse a salvo) y rutinas de día y de noche.
-- [ ] **F4-03** Territorios, guaridas y madrigueras: dónde duerme cada uno y por dónde se mueve.
-- [ ] **F4-04** Relaciones: quién caza a quién, quién evita a quién, carroña, peleas y huidas (ver [7.5](#75-cuando-se-cruzan)).
-- [ ] **F4-05** Simulación en dos niveles: completa cerca del jugador y abstracta en el resto del mapa (las zonas son un grafo y los encuentros se resuelven sin dibujarlos).
-- [ ] **F4-06** Paso sin costuras entre los dos niveles: lo que estaba pasando "en abstracto" aparece tal cual al llegar.
-- [ ] **F4-07** Rastros del mundo: cadáveres, restos, campamentos que se mueven, botín que se llevan otros, refugios forzados.
-- [ ] **F4-08** El jugador como un organismo más: cada especie lo trata como presa, competidor o amenaza, igual que a los demás.
-- [ ] **F4-09** Herramienta de observación: un mapa de depuración con todos los agentes y un registro de sucesos.
-- [ ] **F4-10** Pruebas de estabilidad: el mundo simula 30 días sin el jugador sin que ninguna especie desaparezca ni se descontrole, y en ese tiempo pasan cosas.
-- [ ] **F4-11** Red: el anfitrión simula el mundo; cada invitado recibe lo que tiene cerca.
+- [x] **F4-01** Reloj del mundo: amanecer, día, anochecer y noche, compartido por todos los agentes.
+- [x] **F4-02** Agentes con necesidades (comer, descansar, ponerse a salvo) y rutinas de día y de noche.
+- [x] **F4-03** Territorios, guaridas y madrigueras: dónde duerme cada uno y por dónde se mueve.
+- [x] **F4-04** Relaciones: quién caza a quién, quién evita a quién, carroña, peleas y huidas (ver [7.5](#75-cuando-se-cruzan)).
+- [x] **F4-05** Simulación en dos niveles: completa cerca del jugador y abstracta en el resto del mapa (las zonas son un grafo y los encuentros se resuelven sin dibujarlos).
+- [x] **F4-06** Paso sin costuras entre los dos niveles: lo que estaba pasando "en abstracto" aparece tal cual al llegar.
+- [x] **F4-07** Rastros del mundo: cadáveres, restos, campamentos que se mueven, botín que se llevan otros, refugios forzados.
+- [x] **F4-08** El jugador como un organismo más: cada especie lo trata como presa, competidor o amenaza, igual que a los demás.
+- [x] **F4-09** Herramienta de observación: un mapa de depuración con todos los agentes y un registro de sucesos.
+- [x] **F4-10** Pruebas de estabilidad: el mundo simula 30 días sin el jugador sin que ninguna especie desaparezca ni se descontrole, y en ese tiempo pasan cosas.
+- [x] **F4-11** Red: el anfitrión simula el mundo; cada invitado recibe lo que tiene cerca.
 
 **Entregable**: las zonas 1 y 2 funcionando solas durante días: la Jauría caza y duerme en su madriguera, unos saqueadores básicos salen a saquear y vuelven a su guarida, y todo queda en el registro.
 **Criterio de salida**: al entrar en una zona, lo que ves cuadra con lo que el registro dice que pasó, y en las pruebas los jugadores ven peleas y rutinas que no han provocado.
@@ -1107,20 +1175,20 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 
 **Objetivo**: el juego completo en miniatura, a calidad final.
 
-- [ ] **F5-01** El día completo: depósito → planificación → subida → salida → regreso → procesar → vender → impuesto, comida y sueño.
-- [ ] **F5-02** Muerte permanente y guardado único (al dormir; salir del juego a mitad de una salida guarda en ese punto; morir borra la partida).
-- [ ] **F5-03** Radiación (dosis, enfermedad, pastillas) y aire (máscara, filtros, empañado).
-- [ ] **F5-04** **El Inquilino**, completo: territorio, vibraciones por la estructura, huecos y bajantes, señales.
-- [ ] **F5-05** Estetoscopio, martillo y clavos (para condenar trampillas) y cuerda por fachada.
-- [ ] **F5-06** **Zona 2, Los Bloques**, parcial: Mineros 7 (con la farmacia, el universam y el Inquilino), una jrushchovka, la escuela Nº 21 y los garajes de la Jauría.
-- [ ] **F5-07** Encargos con pistas, 3 clientes y una reputación sencilla.
-- [ ] **F5-08** Tablero de planificación en el depósito (páginas e hilo).
-- [ ] **F5-09** Clima (nieve, viento, ventisca) y luz del día.
-- [ ] **F5-10** La escalera mecánica: transición gradual del estilo, el sonido y la música.
-- [ ] **F5-11** Menú principal, firma de la escritura, opciones en la radio y pantalla final.
-- [ ] **F5-12** **Cooperativo de prueba**: dos jugadores, por red local o IP, durante todo el bucle.
+- [x] **F5-01** El día completo: depósito → planificación → subida → salida → regreso → procesar → vender → impuesto, comida y sueño.
+- [x] **F5-02** Muerte permanente y guardado único (al dormir; salir del juego a mitad de una salida guarda en ese punto; morir borra la partida).
+- [x] **F5-03** Radiación (dosis, enfermedad, pastillas) y aire (máscara, filtros, empañado).
+- [x] **F5-04** **El Inquilino**, completo: territorio, vibraciones por la estructura, huecos y bajantes, señales.
+- [x] **F5-05** Estetoscopio, martillo y clavos (para condenar trampillas) y cuerda por fachada.
+- [x] **F5-06** **Zona 2, Los Bloques**, parcial: Mineros 7 (con la farmacia, el universam y el Inquilino), una jrushchovka, la escuela Nº 21 y los garajes de la Jauría.
+- [x] **F5-07** Encargos con pistas, tres clientes y reputación sencilla.
+- [x] **F5-08** Tablero de planificación compartido en el depósito con páginas del cuaderno e hilo.
+- [x] **F5-09** Clima (nieve, viento, ventisca) y luz del día.
+- [x] **F5-10** La escalera mecánica: transición gradual del estilo, el sonido y la música.
+- [x] **F5-11** Menú principal, firma de la escritura, opciones en la radio y pantalla final.
+- [x] **F5-12** **Cooperativo de prueba**: dos jugadores, por red local o IP, durante todo el bucle.
 - [ ] **F5-13** Rendimiento en tu Ryzen 7 8700G y accesibilidad básica.
-- [ ] **F5-14** El mundo vivo en las zonas 1 y 2: rutinas de la Jauría y del Inquilino, y saqueadores básicos que salen y vuelven a su guarida.
+- [x] **F5-14** El mundo vivo en las zonas 1 y 2: rutinas de la Jauría y del Inquilino, y saqueadores básicos que salen y vuelven a su guarida.
 
 **Contenido**: la estación (depósito, pasillo y escalera), las zonas 1 y 2 (esta parcial), la Jauría y el Inquilino, 12 herramientas, unos 30 objetos de botín y 3 clientes.
 **Entregable**: una demo de 60 a 90 minutos, con varias salidas.
@@ -1131,15 +1199,15 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 **Objetivo**: todo el contenido dentro del juego.
 
 - [ ] **F6-01** Zonas: Los Bloques completa, La Avenida y el Mercado, El Barrio Obrero, La Zona Industrial, El Parque y el Hospital y El Centro, según el plano.
-- [ ] **F6-02** Los túneles como rutas alternativas.
+- [x] **F6-02** Los túneles como rutas alternativas.
 - [ ] **F6-03** **El Llamador**, completo.
-- [ ] **F6-04** **Los Saqueadores**, primera versión: patrullas, vigías, investigación, búsqueda en grupo, comunicación audible y memoria.
-- [ ] **F6-05** Catálogo completo: unas 25 herramientas y unos 100 objetos de botín.
-- [ ] **F6-06** Unas 15 mejoras del depósito, más la personalización.
-- [ ] **F6-07** Unos 8 clientes con sus encargos.
-- [ ] **F6-08** Variación entre salidas: patrullas, desplazamientos de la Jauría, campamentos nuevos, botín.
-- [ ] **F6-09** La Zona Cero y la gran expedición: escondites, el final y qué le pasó a tu padre.
-- [ ] **F6-10** Rutinas y relaciones de todas las amenazas en el mundo vivo, más la fauna menor.
+- [x] **F6-04** **Los Saqueadores**, primera versión: patrullas, vigías, investigación, búsqueda en grupo, comunicación audible y memoria.
+- [x] **F6-05** Catálogo completo: unas 25 herramientas y unos 100 objetos de botín.
+- [x] **F6-06** Unas 15 mejoras del depósito, más la personalización.
+- [x] **F6-07** Unos 8 clientes con sus encargos.
+- [x] **F6-08** Variación entre salidas: patrullas, desplazamientos de la Jauría, campamentos nuevos, botín.
+- [x] **F6-09** La Zona Cero y la gran expedición: escondites, el final y qué le pasó a tu padre.
+- [x] **F6-10** Rutinas y relaciones de todas las amenazas en el mundo vivo, más la fauna menor.
 - [ ] **F6-11** Una ciudad con lógica: portales, escaleras, pisos, sótanos y bajos comerciales que se recorren por dentro, con la misma calidad en toda la parte explorable.
 
 **Entregable**: el juego, completable de principio a fin.
@@ -1149,11 +1217,11 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 
 **Objetivo**: humanos que piensan, planifican y tienden emboscadas, sin hacer trampa nunca.
 
-- [ ] **F7-01** Razonamiento sobre evidencias: huellas, puertas abiertas, marcas de tiza, objetos que faltan.
-- [ ] **F7-02** Planificador (GOAP o HTN): emboscadas en pasos obligados, cebos y trampas.
-- [ ] **F7-03** Coordinación de grupo: cerrar salidas, rodear, relevos.
-- [ ] **F7-04** Memoria a largo plazo: aprenden tus rutas habituales.
-- [ ] **F7-05** Comportamiento humano: miedo, cansancio, discusiones, retirada.
+- [x] **F7-01** Razonamiento sobre evidencias: huellas, puertas abiertas, marcas de tiza, objetos que faltan.
+- [x] **F7-02** Planificador (GOAP o HTN): emboscadas en pasos obligados, cebos y trampas.
+- [x] **F7-03** Coordinación de grupo: cerrar salidas, rodear, relevos.
+- [x] **F7-04** Memoria a largo plazo: aprenden tus rutas habituales.
+- [x] **F7-05** Comportamiento humano: miedo, cansancio, discusiones, retirada.
 - [ ] **F7-06** Validación: la prueba de justicia automática cubre todas sus decisiones.
 
 **Criterio de salida**: en las pruebas, los jugadores caen en emboscadas y, al revisarlas, las entienden y las consideran justas.
@@ -1165,16 +1233,16 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 - [ ] **F8-03** Accesibilidad completa.
 - [ ] **F8-04** Mezcla final de audio y música.
 - [ ] **F8-05** Cooperativo de hasta 4 jugadores, pulido.
-- [ ] **F8-06** Introducción integrada: el primer día de limpieza como tutorial.
+- [x] **F8-06** Introducción integrada: el primer día de limpieza como tutorial.
 - [ ] **F8-07** Pruebas externas y corrección de errores.
 
 **Criterio de salida**: sin errores graves conocidos y con el rendimiento objetivo.
 
 ### Fase 9: Versión 1.0 · tamaño M
 
-- [ ] **F9-01** Ejecutables e instalador para Windows (y Linux).
+- [x] **F9-01** Ejecutables e instalador para Windows (y Linux).
 - [ ] **F9-02** Última ronda de control de calidad.
-- [ ] **F9-03** Material de presentación (arte, capturas, tráiler) por si algún día se publica.
+- [x] **F9-03** Material de presentación (arte, capturas, tráiler) por si algún día se publica.
 - [ ] **F9-04** Documentación final del proyecto.
 
 **Criterio de salida**: el juego está listo para publicarse, aunque no se publique.
@@ -1191,12 +1259,12 @@ Cada fase tiene un **objetivo**, unas **tareas** (con un ID para seguirlas en la
 | **H1 · Prueba de Tinta** | 1 | 2 dioramas y guía de estilo | Estilo aprobado por ti | M | 🟨 |
 | **H2 · El depósito abre** | 2 | Depósito jugable | Del depósito sucio a la primera venta, sin cajas de texto | L | 🟨 |
 | **H3 · Primera salida** | 3 | La Plaza, el cuaderno y la Jauría | Se planifica, se dibuja, se usan rutas distintas; muertes justas | L | 🟨 |
-| **H4 · El mundo vivo** | 4 | Las zonas 1 y 2 funcionando sin el jugador | Lo que ves al llegar cuadra con lo que pasó; rutinas y peleas que nadie provoca | L | ⬜ |
-| **H5 · Los primeros días** | 5 | Vertical slice | Bucle completo, 60 fps en tu PC, cooperativo de 2 | XL | ⬜ |
-| **H6 · Alfa** | 6 | Contenido completo | Completable de principio a fin | XXL | ⬜ |
-| **H7 · Saqueadores tácticos** | 7 | IA humana avanzada | Emboscadas que se entienden y se sienten justas | L | ⬜ |
-| **H8 · Beta** | 8 | Juego pulido | Sin errores graves; cooperativo de 4 | L | ⬜ |
-| **H9 · 1.0** | 9 | Versión final | Lista para publicarse | M | ⬜ |
+| **H4 · El mundo vivo** | 4 | Las zonas 1 y 2 funcionando sin el jugador | Lo que ves al llegar cuadra con lo que pasó; rutinas y peleas que nadie provoca | L | 🟨 |
+| **H5 · Los primeros días** | 5 | Vertical slice | Bucle completo, 60 fps en tu PC, cooperativo de 2 | XL | 🟨 |
+| **H6 · Alfa** | 6 | Contenido completo | Completable de principio a fin | XXL | 🟨 |
+| **H7 · Saqueadores tácticos** | 7 | IA humana avanzada | Emboscadas que se entienden y se sienten justas | L | 🟨 |
+| **H8 · Beta** | 8 | Juego pulido | Sin errores graves; cooperativo de 4 | L | 🟨 |
+| **H9 · 1.0** | 9 | Versión final | Lista para publicarse | M | 🟨 |
 
 **Leyenda.** Estado: ⬜ pendiente · 🟨 en curso · ✅ hecho · ⛔ bloqueado. El tamaño es relativo (S, M, L, XL, XXL); se convertirá a semanas cuando hayamos medido el ritmo real en las Fases 0 y 1.
 

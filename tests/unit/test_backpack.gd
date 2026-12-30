@@ -20,15 +20,15 @@ func after_each() -> void:
 
 func test_things_fit_by_their_shape() -> void:
 	var pack: Backpack = Backpack.new()
-	var crowbar: ItemState = ItemState.create(&"palanca", 1)
+	var wrench: ItemState = ItemState.create(&"llave_inglesa", 1)
 	var can: ItemState = ItemState.create(&"lata_conserva", 2)
-	assert_true(pack.auto_place(crowbar), "la palanca cabe")
+	assert_true(pack.auto_place(wrench), "la llave cabe")
 	assert_true(pack.auto_place(can), "y una lata")
 	assert_eq(pack.entries.size(), 2)
-	var shape: Array[Vector2i] = Backpack.shape_of(crowbar.data, false)
-	var turned: Array[Vector2i] = Backpack.shape_of(crowbar.data, true)
+	var shape: Array[Vector2i] = Backpack.shape_of(wrench.data, false)
+	var turned: Array[Vector2i] = Backpack.shape_of(wrench.data, true)
 	assert_eq(shape.size(), turned.size(), "girada ocupa lo mismo")
-	assert_eq(pack.index_at(Vector2i.ZERO), 0, "la palanca empieza arriba a la izquierda")
+	assert_eq(pack.index_at(Vector2i.ZERO), 0, "la llave empieza arriba a la izquierda")
 	assert_false(pack.fits(can.data, Vector2i.ZERO), "donde hay algo no cabe otra cosa")
 	assert_false(pack.fits(can.data, Vector2i(6, 0)), "ni fuera")
 	var taken: ItemState = pack.take(1)
@@ -55,9 +55,9 @@ func test_the_belt_takes_small_things() -> void:
 func test_weight_and_what_rattles() -> void:
 	var pack: Backpack = Backpack.new()
 	pack.place(ItemState.create(&"lata_conserva", 1), Vector2i(0, 0))
-	pack.place(ItemState.create(&"palanca", 2), Vector2i(0, 3))
-	assert_almost(pack.weight(), 0.4 + ItemState.load_data(&"palanca").weight, 0.001)
-	assert_eq(pack.loose_items(), 2, "la lata y la palanca suenan sueltas")
+	pack.place(ItemState.create(&"llave_inglesa", 2), Vector2i(0, 3))
+	assert_almost(pack.weight(), 0.4 + ItemState.load_data(&"llave_inglesa").weight, 0.001)
+	assert_eq(pack.loose_items(), 2, "la lata y la llave suenan sueltas")
 	# Un trapo al lado de la lata la acolcha.
 	pack.place(ItemState.create(&"trapo", 3), Vector2i(1, 0))
 	assert_eq(pack.loose_items(), 1, "la lata, envuelta, ya no suena")

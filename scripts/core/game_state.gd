@@ -36,6 +36,7 @@ var rubles: int = STARTING_RUBLES
 ## Lo que se debe a la administración (negativo: dinero a cuenta).
 var debt: int = 0
 var flags: Dictionary = {}
+var ecology := Ecology.new()
 ## Minuto del día (de 0 a 1440).
 var minute: float = WAKE_MINUTE
 ## Lo comido hoy: 1 es la comida de un día.
@@ -71,6 +72,8 @@ func _process(delta: float) -> void:
 	if not clock_running:
 		return
 	minute = minf(minute + delta * MINUTES_PER_SECOND, DAY_MINUTES)
+	if multiplayer.is_server():
+		ecology.advance(day, minute)
 	if multiplayer.is_server() and multiplayer.get_peers().size() > 0:
 		_clock_sync += delta
 		if _clock_sync >= CLOCK_SYNC_SECONDS:
@@ -86,6 +89,7 @@ func reset_for_new_game(new_player_name: String, new_protagonist: String = "chic
 	rubles = STARTING_RUBLES
 	debt = 0
 	flags.clear()
+	ecology.reset(randi())
 	minute = WAKE_MINUTE
 	# El reloj echa a andar cuando se entra en el local (DepotLevel).
 	clock_running = false
@@ -180,7 +184,7 @@ func is_sealed() -> bool:
 
 ## Come algo que alimenta [param nutrition] (1: un día).
 func eat(nutrition: float) -> void:
-	fed_today += maxf(nutrition, 0.0)
+	fed_today += maxf(nutrition, 0.0) * (1.25 if Improvements.owns(6) else 1.0)
 	push()
 
 
@@ -205,7 +209,11 @@ func end_day() -> void:
 	if not multiplayer.is_server():
 		return
 	var finished: int = day
-	debt += TAX_PER_DAY
+	debt += TAX_PER_DAY - (5 if Improvements.owns(7) else 0)
+	if Improvements.owns(8):
+		for slot in 4:
+			var s := Exposure.state(slot)
+			s.dose = maxf(0, s.dose - 12)
 	record("deuda", "Impuesto del día %d" % finished, 0)
 	hungry_days = 0 if fed_today >= 0.999 else hungry_days + 1
 	fed_today = 0.0
@@ -269,6 +277,7 @@ func save_state() -> Dictionary:
 		"hungry_days": hungry_days,
 		"dose": dose,
 		"ledger": ledger.duplicate(true),
+		"ecology": ecology.save(),
 		"jobs": jobs.duplicate(true),
 		"packs": packs.duplicate(true),
 		"notebooks": notebooks.duplicate(true),
@@ -288,6 +297,8 @@ func load_state(data: Dictionary) -> void:
 	hungry_days = int(data.get("hungry_days", 0))
 	dose = float(data.get("dose", 0.0))
 	ledger = _array(data.get("ledger", []))
+	if multiplayer.is_server():
+		ecology.restore(data.get("ecology", {}))
 	jobs = _array(data.get("jobs", []))
 	var loaded_packs: Variant = data.get("packs", {})
 	packs = (loaded_packs as Dictionary).duplicate(true) if loaded_packs is Dictionary else {}
@@ -306,6 +317,7 @@ func _send_now() -> void:
 
 func _snapshot() -> Dictionary:
 	var data: Dictionary = save_state()
+	data.erase("ecology")
 	data["clock_running"] = clock_running
 	return data
 

@@ -56,6 +56,7 @@ var _surfaces: Array[MeshInstance3D] = []
 var _pencil: Node3D
 var _note: LineEdit
 var _label: Label
+var _fade: Tween
 var _layer: CanvasLayer
 var _rise: float = 0.0
 var _erase_clock: float = 0.0
@@ -238,7 +239,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"move_right"):
 		turn(1)
 	elif event is InputEventKey and (event as InputEventKey).pressed:
-		if (event as InputEventKey).keycode == KEY_T:
+		if (event as InputEventKey).keycode == KEY_B:
+			var depot := owner_notebook.player.get_parent().get_parent() as DepotLevel
+			if depot != null:
+				var board := depot.get_node("Reformas") as Improvements
+				board.pin.rpc_id(1, page_under(cursor), false)
+				close()
+		elif (event as InputEventKey).keycode == KEY_T:
 			start_note()
 		else:
 			return
@@ -312,6 +319,12 @@ func _refresh() -> void:
 		_pages[side].queue_redraw()
 	if _label != null:
 		_label.text = _tool_name(tool())
+		if _fade:
+			_fade.kill()
+		_label.modulate.a = 1.
+		_fade = create_tween()
+		_fade.tween_interval(1.25)
+		_fade.tween_property(_label, "modulate:a", 0., .38)
 
 
 static func _tool_name(current: String) -> String:

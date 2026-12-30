@@ -32,7 +32,7 @@ import: ## importa los recursos en Godot
 	$(GODOT) --headless --path . --import
 
 test: import ## tests unitarios
-	$(GODOT) --headless --path . -s tests/run_tests.gd
+	GODOT="$(GODOT)" bash tools/test_game.sh
 
 test-net: import ## pruebas de red con dos instancias (anfitrión e invitado)
 	GODOT=$(GODOT) tools/test_net.sh

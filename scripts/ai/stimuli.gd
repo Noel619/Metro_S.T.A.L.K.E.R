@@ -70,6 +70,7 @@ static func clock() -> float:
 
 @rpc("authority", "call_local", "unreliable")
 func _show(position: Vector3, radius: float, kind: StringName) -> void:
+	Soundscape.sound(get_tree(), position, radius, kind)
 	var ripples: InkRipples = InkRipples.find(get_tree())
 	if ripples != null:
 		ripples.add(position, radius, InkRipples.strength_of(kind, radius))

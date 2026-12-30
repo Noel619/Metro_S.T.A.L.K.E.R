@@ -10,8 +10,10 @@ extends Node3D
 ## lleva algo en las manos y hacia dónde mira. El avatar mira hacia -Z, como
 ## cualquier cuerpo de Godot.
 
-## Los dos protagonistas y la gente de la estación (tools/blender/recipes/personajes.py).
+## Protagonistas, clientes y patrullas. Ver personajes.py y amenazas.py.
 const MODELS: Dictionary = {
+	"saqueador": "res://assets/models/saqueador.glb",
+	"vigia": "res://assets/models/vigia.glb",
 	"chico": "res://assets/models/jugador_chico.glb",
 	"chica": "res://assets/models/jugador_chica.glb",
 	"relojero": "res://assets/models/persona_relojero.glb",
@@ -112,17 +114,29 @@ var expression: StringName = &"neutro":
 		expression = value if EXPRESSIONS.has(value) else &"neutro"
 		_show_face(expression)
 
+## En la galería las poses se ordenan manualmente.
+var exhibition := false
 var _model: Node3D
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
 var _look: LookModifier
 var _face: ShaderMaterial
 var _cloth: ShaderMaterial
+var _waiting := 0.
+var _gesture := false
 var _pending: float = 0.0
 var _frozen: bool = false
 var _blink_in: float = 3.0
 var _blink_left: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+static func patrol(guard: bool) -> PlayerAvatar:
+	var avatar := PlayerAvatar.new()
+	avatar.variant = "vigia" if guard else "saqueador"
+	avatar.cloth_color = Color("#733c2c" if guard else "#513f30")
+	avatar.mask_visible = false
+	return avatar
 
 
 func _ready() -> void:
@@ -135,6 +149,10 @@ func _process(delta: float) -> void:
 		return
 	_blink(delta)
 	if _frozen:
+		return
+	if variant in ["vigia", "saqueador"]:
+		_patrol_animation(delta)
+		_player.advance(delta)
 		return
 	_choose_animation()
 	_pending += delta
@@ -214,6 +232,51 @@ func _add_loose_chains() -> void:
 		springs.set_drag(index, 0.55)
 		springs.set_gravity(index, 0.4)
 		springs.set_radius(index, 0.02)
+
+
+func signal_patrol() -> void:
+	_gesture = true
+
+
+func end_signal() -> void:
+	_gesture = false
+	if _player.current_animation in [&"avistar", &"transmitir"]:
+		_player.play(&"reposo", .2)
+
+
+func _patrol_animation(delta: float) -> void:
+	var last := _player.current_animation
+	var walking := speed > WALK_THRESHOLD
+	var gesture := &"avistar" if variant == "vigia" else &"transmitir"
+	if walking:
+		_waiting = 0
+		_gesture = false
+	elif _gesture or (not exhibition and _waiting > (5.4 if variant == "vigia" else 8.1)):
+		_gesture = false
+		_waiting = 0
+		if last != gesture:
+			_player.speed_scale = 1
+			_player.play(gesture, .18)
+		return
+	elif last == gesture and _player.is_playing():
+		return
+	else:
+		_waiting += delta
+	var run := speed > (2.15 if last == &"correr" else 2.48)
+	var clip := (&"correr" if run else &"caminar") if walking else &"reposo"
+	var length := _player.get_animation(clip).length
+	var distance := RUN_DISTANCE if run else WALK_DISTANCE
+	_player.speed_scale = speed * length / distance if walking else 1.
+	if clip != last:
+		var transfer := walking and last in [&"caminar", &"correr"]
+		var phase := (
+			_player.current_animation_position / _player.current_animation_length
+			if transfer
+			else 0.
+		)
+		_player.play(clip, .17 if transfer else .24)
+		if transfer:
+			_player.seek(phase * length)
 
 
 func _choose_animation() -> void:

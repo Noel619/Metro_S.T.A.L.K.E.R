@@ -2,20 +2,11 @@ class_name GripModifier
 extends SkeletonModifier3D
 ## Lleva las manos de primera persona a lo que el jugador sujeta.
 ##
-## Cuando el objeto llega a las manos, busca con rayos en su malla dónde apoyar
-## las palmas: con dos manos, en la esquina de delante de cada costado (en lo
-## redondo, algo más atrás), a varias alturas; lo que cabe en una mano (una
-## lata, una botella, el palo de la escoba), por el medio, solo con la derecha y
-## con los dedos cerrados alrededor. Esos puntos se guardan en los ejes del
-## objeto, así que las manos van pegadas a él lo mires como lo mires y aunque se
-## mueva (D-050). Como lo que se lleva va derecho en el mundo, al mirar abajo su
-## parte de abajo se esconde: las manos pasan a agarrarlo más arriba. Y si gira
-## tanto que sus costados dejan de quedar a los lados (al inspeccionarlo), lo
-## vuelven a agarrar por los que ahora sí lo están.
-##
-## El modelo solo tiene antebrazos: cada uno se orienta para que la palma quede
-## sobre el objeto, mirándolo, sin doblar la muñeca de más y con el final de la
-## manga fuera de la vista.
+## Cada modelo aporta sus contactos en el espacio del objeto. Cuando no hay
+## ficha se buscan caras en la malla.
+## El pulgar se opone a los otros cuatro dedos según el tipo de agarre.
+const CarryPose = preload("res://scripts/actors/carry_pose.gd")
+const FORM = CarryPose.Form
 
 ## Los dos brazos: nombre de sus huesos y lado (-1 izquierda, +1 derecha).
 const SIDES: Dictionary = {&"Left": -1.0, &"Right": 1.0}
@@ -83,6 +74,10 @@ var camera: Camera3D
 ## Dónde quiere cada mano el centro de su palma, en los ejes de la cámara. Para pruebas.
 var targets: Dictionary = {}
 
+var bracing := false
+var _profile: CarryPose
+var _custom := false
+var _flipped := false
 var _body: Node3D
 var _bounds: AABB = AABB()
 ## Los triángulos de su malla, en sus propios ejes (de tres en tres).
@@ -182,12 +177,18 @@ static func ray_hit(faces: PackedVector3Array, from: Vector3, direction: Vector3
 ## Empieza a sujetar [param body], que pesa [param weight] kilos. Las manos lo
 ## agarran cuando ha llegado a ellas: lo dice [param arrived] (sin argumentos,
 ## devuelve si ya está) o, si no se da, cuando deja de moverse respecto a la cámara.
-func grip(body: Node3D, weight: float, arrived: Callable = Callable()) -> void:
+func grip(
+	body: Node3D, weight: float, arrived: Callable = Callable(), profile: CarryPose = null
+) -> void:
 	_body = body
 	_arrived = arrived
 	_bounds = bounds_of(body)
-	_faces = faces_of(body)
-	_one_handed = fits_one_hand(_bounds.size, weight)
+	_profile = profile
+	_custom = profile != null and not profile.hands.is_empty()
+	_flipped = false
+	bracing = false
+	_faces = PackedVector3Array() if _custom else faces_of(body)
+	_one_handed = profile.hands.size() == 1 if _custom else fits_one_hand(_bounds.size, weight)
 	_candidates = {}
 	_grips = {}
 	_held_grips = {}
@@ -198,6 +199,9 @@ func grip(body: Node3D, weight: float, arrived: Callable = Callable()) -> void:
 
 func release() -> void:
 	_body = null
+	_profile = null
+	_custom = false
+	bracing = false
 	_candidates = {}
 	_grips = {}
 	_held_grips = {}
@@ -205,7 +209,7 @@ func release() -> void:
 
 
 func is_one_handed() -> bool:
-	return _body != null and _one_handed
+	return _body != null and _one_handed and not _braced()
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -224,6 +228,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			if settled or (_grips.is_empty() and _waited > GRIP_WAIT):
 				_choose_grips(placed)
 				_provisional = not settled
+		elif _custom:
+			_profile_grips(placed)
 		elif _grips_lost(placed):
 			_choose_grips(placed)
 		elif _grips_hidden(placed, delta):
@@ -297,11 +303,63 @@ func _seen(placed: Transform3D, grip: Array) -> float:
 	return _frustum()[0].dot(placed * (grip[0] as Vector3) + normal * PALM_GAP)
 
 
+func _braced() -> bool:
+	return bracing and _custom and not _profile.support.is_empty()
+
+
+func _profile_grips(placed: Transform3D) -> void:
+	var orientation := placed.basis * _profile.turn.inverse()
+	# Al inspeccionar la cara opuesta, intercambiar los contactos evita cruzar brazos.
+	if _profile.hands.size() == 2 and absf(orientation.x.x) > .18:
+		_flipped = orientation.x.x < 0.
+	for side in SIDES:
+		var contact_side: StringName = side
+		if _flipped:
+			contact_side = &"Left" if side == &"Right" else &"Right"
+		var contact: Dictionary = _profile.hands.get(contact_side, {})
+		if side == &"Left" and _braced():
+			contact = _profile.support
+		if contact.is_empty():
+			_grips.erase(side)
+			_held_grips.erase(side)
+			continue
+		var normal: Vector3 = contact.normal
+		var point: Vector3 = contact.point
+		if (
+			_one_handed
+			and not _braced()
+			and (placed.basis * normal).x < -.35
+			and contact.form in [FORM.SHAFT, FORM.WRAP]
+		):
+			point = 2. * _profile.anchor - point
+			normal = -normal
+		if _braced():
+			# Ambas muñecas giran sobre la barra sin desplazar las manos por el eje.
+			var axis: Vector3 = placed.basis * contact.axis
+			var out := axis.cross(Vector3.BACK)
+			if out.length_squared() > .01:
+				var radial := placed.basis.inverse() * out.normalized() * float(SIDES[side])
+				point += (radial - normal) * float(contact.radius)
+				normal = radial
+		var new_grip := [point, normal, contact]
+		_grips[side] = new_grip
+		if not _held_grips.has(side):
+			_held_grips[side] = new_grip.duplicate()
+		elif (_held_grips[side][1] as Vector3).dot(normal) < -.5:
+			_held_grips[side] = new_grip.duplicate()
+			_amounts[side] = 0.
+		else:
+			_held_grips[side][2] = contact
+
+
 ## Busca en la malla dónde pueden ir las palmas, con el objeto colocado así
 ## respecto a la cámara ([param placed]): primero, qué ejes suyos van de lado a
 ## lado, hacia uno y hacia arriba; después, con rayos en esos ejes, los puntos
 ## de cada costado a varias alturas, cerca de su esquina de delante.
 func _choose_grips(placed: Transform3D) -> void:
+	if _custom:
+		_profile_grips(placed)
+		return
 	var axes: Array[int] = [0, 1, 2]
 	var across: int = _strongest(placed.basis, axes, 0)
 	axes.erase(across)
@@ -386,19 +444,38 @@ func _arm_pose(side: StringName, placed: Transform3D, to_skeleton: Transform3D) 
 	var sign: float = SIDES[side]
 	var held: Array = _held_grips[side]
 	var normal: Vector3 = (placed.basis * (held[1] as Vector3)).normalized()
-	var palm: Vector3 = placed * (held[0] as Vector3) + normal * PALM_GAP
+	var spec: Dictionary = held[2] if _custom else {}
+	var form: int = spec.get("form", -1)
+	var gap := .013 if form in [FORM.SHAFT, FORM.BALE, FORM.PINCH] else PALM_GAP
+	var palm: Vector3 = placed * (held[0] as Vector3) + normal * gap
 	targets[side] = palm
 	# El eje X del hueso de la mano atraviesa la palma: en la derecha sale por el
 	# dorso (hacia fuera del objeto); en la izquierda, por la palma.
 	var across: Vector3 = normal * sign
 	var hint: Vector3 = (FINGERS_ONE_HAND if _one_handed else FINGERS_TWO_HANDS).normalized()
+	match form:
+		FORM.SHAFT:
+			var axis: Vector3 = placed.basis * spec.axis
+			hint = axis.cross(across)
+			if hint.z > .18:
+				hint = -hint
+		FORM.BALE:
+			hint = Vector3(-sign, .08, -.27)
+		FORM.TRAY, FORM.PINCH:
+			hint = Vector3(-.38 * sign, .09, -.92)
+		FORM.CRADLE:
+			hint = Vector3(-.3 * sign, .16, -.94)
 	var fingers: Vector3 = hint - across * hint.dot(across)
 	if fingers.length() < 0.2:
-		fingers = Vector3.UP - across * across.y
+		fingers = (Vector3.UP if absf(across.y) < .9 else Vector3.FORWARD).slide(across)
 	fingers = fingers.normalized()
 	var hand: Basis = Basis(across, fingers, across.cross(fingers))
+	if form == FORM.PINCH:
+		# El borde de una hoja descansa más cerca de los dedos que del carpo.
+		palm -= fingers * .043 + hand.z * .004
+		targets[side] = palm
 	var wrist: Vector3 = palm - hand * PALM
-	var forearm: Vector3 = _forearm_direction(side, wrist, fingers)
+	var forearm: Vector3 = _forearm_direction(side, wrist, fingers, form)
 	var side_axis: Vector3 = across - forearm * across.dot(forearm)
 	if side_axis.length() < 0.1:
 		side_axis = Vector3.RIGHT - forearm * forearm.x
@@ -408,18 +485,27 @@ func _arm_pose(side: StringName, placed: Transform3D, to_skeleton: Transform3D) 
 	return {
 		"arm": arm_pose,
 		"hand": (arm.inverse() * hand).get_rotation_quaternion(),
-		"curl": CURL if _one_handed else CURL_TWO_HANDS,
+		"curl": spec.get("curl", CURL if _one_handed else CURL_TWO_HANDS),
+		"form": form,
+		"width": spec.get("width", 0.),
 	}
 
 
 ## Hacia dónde va un antebrazo, del codo a la muñeca [param wrist]: como suele
 ## ir, sin doblar la muñeca más de la cuenta respecto a los dedos y con el final
 ## de la manga fuera de la vista.
-func _forearm_direction(side: StringName, wrist: Vector3, fingers: Vector3) -> Vector3:
+func _forearm_direction(side: StringName, wrist: Vector3, fingers: Vector3, form: int) -> Vector3:
 	var sign: float = SIDES[side]
 	var rest: Vector3 = FOREARM_ONE_HAND if _one_handed else FOREARM_TWO_HANDS
 	var direction: Vector3 = Vector3(rest.x * sign, rest.y, rest.z).normalized()
-	direction = _within(direction, fingers, WRIST_BEND)
+	if form == FORM.SHAFT:
+		direction = Vector3(-sign * .61, .48, -.62).normalized()
+		if _braced() and sign < 0.:
+			direction = Vector3(.78, .5, -.43).normalized()
+		else:
+			direction = _within(direction, fingers, 1.02)
+	else:
+		direction = _within(direction, fingers, WRIST_BEND)
 	var frustum: Array[Vector3] = _frustum()
 	var sleeve_end: Vector3 = wrist - direction * SLEEVE
 	if frustum[1 if sign > 0.0 else 2].dot(sleeve_end) < -SLEEVE_RADIUS:
@@ -487,16 +573,66 @@ func _apply(skeleton: Skeleton3D, side: StringName, pose: Dictionary, amount: fl
 	skeleton.set_bone_pose_rotation(
 		hand, skeleton.get_bone_pose_rotation(hand).slerp(pose["hand"] as Quaternion, amount)
 	)
-	var curl: float = float(pose["curl"]) * amount
-	if curl <= 0.0:
-		return
-	# Los dedos se cierran hacia la palma (girando sobre su eje Z).
+	var curl: float = pose.curl
 	var sign: float = SIDES[side]
 	for finger: StringName in FINGERS:
+		var roll := curl
+		if pose.form in [FORM.PINCH, FORM.TRAY]:
+			# Compensar la curvatura de reposo bajo las piezas planas.
+			roll = -.31
+			if pose.form == FORM.PINCH and finger in [&"Ring", &"Little"]:
+				roll = -.285
+		if finger == &"Little":
+			roll += .064
 		for part: StringName in CURL_SHARES:
 			var bone: int = skeleton.find_bone(String(side) + finger + part)
-			if bone >= 0:
-				var close: Quaternion = Quaternion(
-					Vector3.BACK, sign * curl * float(CURL_SHARES[part])
-				)
-				skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone) * close)
+			if bone < 0:
+				continue
+			var close := Quaternion(Vector3.BACK, sign * roll * float(CURL_SHARES[part]))
+			var rest := skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+			skeleton.set_bone_pose_rotation(
+				bone, skeleton.get_bone_pose_rotation(bone).slerp(rest * close, amount)
+			)
+	_thumb(skeleton, side, pose, amount)
+
+
+## El pulgar rota desde el metacarpo, en oposición a la falange del índice.
+func _thumb(sk: Skeleton3D, side: StringName, pose: Dictionary, amount: float) -> void:
+	var sign: float = SIDES[side]
+	var fold: float = pose.curl
+	# El pulgar rodea el mango en sentido contrario al índice.
+	var base := Vector3(-.56, .78, .27)
+	var middle := Vector3(-.74, .65, -.17)
+	var end := Vector3(-.36, .79, -.49)
+	if pose.form == FORM.PINCH:
+		var opening: float = clampf(pose.width / .028, 0., 1.)
+		base = Vector3(-.39 - .18 * opening, .89, .21)
+		middle = Vector3(-.13 - .33 * opening, .97, -.19)
+		end = Vector3(.29 - .13 * opening, .88, -.38)
+	elif pose.form == FORM.TRAY:
+		base = Vector3(-.64, .32, .65)
+		middle = Vector3(-.88, .34, .14)
+		end = Vector3(-.38, .68, -.55)
+	elif fold > .76:
+		base = Vector3(-.59, .74, .34)
+		middle = Vector3(-.72, .68, -.15)
+		end = Vector3(-.03, .85, -.52)
+	elif pose.form == FORM.WRAP:
+		base = Vector3(-.85, .36, .26)
+		middle = Vector3(-.97, .21, -.19)
+		end = Vector3(-.73, .57, -.36)
+	var names := ["Metacarpal", "Proximal", "Distal"]
+	var parent := Basis.IDENTITY
+	for i in 3:
+		var bone := sk.find_bone(String(side) + "Thumb" + names[i])
+		if bone < 0:
+			continue
+		var rest := sk.get_bone_rest(bone).basis
+		var axis: Vector3 = [base, middle, end][i]
+		axis.x *= sign
+		var local := parent.inverse() * axis.normalized()
+		var target := Basis(Quaternion(rest.y, local)) * rest
+		parent = parent * target
+		sk.set_bone_pose_rotation(
+			bone, sk.get_bone_pose_rotation(bone).slerp(target.get_rotation_quaternion(), amount)
+		)

@@ -126,7 +126,7 @@ var _kit_volumes: Array[GeometryInstance3D] = []
 
 
 ## Levanta la ciudad entera (tarda unos segundos).
-func build(city_plan: CityPlan) -> void:
+func build(city_plan: CityPlan, on_sector: Callable = Callable()) -> void:
 	var started: int = Time.get_ticks_msec()
 	plan = city_plan
 	_builder = CityBuildings.new(plan)
@@ -170,6 +170,8 @@ func build(city_plan: CityPlan) -> void:
 			var sector: Vector2i = Vector2i(column, row)
 			var props: Dictionary = vehicles.get(sector, {}).merged(trees.get(sector, {}))
 			_build_sector(sector, by_sector.get(sector, []), props, structures.get(sector))
+			if on_sector.is_valid():
+				on_sector.call()
 	_build_surroundings()
 	_build_bounds()
 	stats["sectores"] = grid.x * grid.y
@@ -262,6 +264,23 @@ func _build_sector(
 			buildings_node, building["id"], entry[1], material, parent_path
 		)
 		instance.position = entry[2]
+		if _builder.details.has(building.id):
+			var trim := _add_mesh(
+				buildings_node,
+				building.id + "_Relieve",
+				_builder.details[building.id],
+				material,
+				parent_path
+			)
+			trim.position = entry[2]
+			trim.visibility_range_end = 300. if landmark else 220.
+			_builder.details.erase(building.id)
+		if DisplayServer.get_name() != "headless":
+			var fire: float = {"total": 1., "parcial": .52}.get(building.incendio, 0.)
+			instance.set_instance_shader_parameter(
+				&"barrio",
+				Vector4(building.zona, building.dano, fire, CityPlan.chance(building.id) * 173.)
+			)
 		_add_building_body(node, building, entry[1], entry[2])
 	if structures is MeshBuffer:
 		_add_mesh(node, "Estructuras", structures, _materials["fachada"], NodePath("../Lejos"))
@@ -544,13 +563,16 @@ func _build_surroundings() -> void:
 func _build_bounds() -> void:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Bordes"
+	# Sólo cierra el exterior, de -35 a +200. Las estancias y galerías
+	# se montan por debajo y pueden cruzar la proyección de una pared.
+	body.position.y = 82.5
 	add_child(body)
 	var size: Vector2 = plan.size
 	var walls: Array[Array] = [
-		[Vector3(-1.0, 0.0, -size.y * 0.5), Vector3(2.0, 400.0, size.y + 4.0)],
-		[Vector3(size.x + 1.0, 0.0, -size.y * 0.5), Vector3(2.0, 400.0, size.y + 4.0)],
-		[Vector3(size.x * 0.5, 0.0, 1.0), Vector3(size.x + 4.0, 400.0, 2.0)],
-		[Vector3(size.x * 0.5, 0.0, -size.y - 1.0), Vector3(size.x + 4.0, 400.0, 2.0)],
+		[Vector3(-1.0, 0.0, -size.y * 0.5), Vector3(2.0, 235.0, size.y + 4.0)],
+		[Vector3(size.x + 1.0, 0.0, -size.y * 0.5), Vector3(2.0, 235.0, size.y + 4.0)],
+		[Vector3(size.x * 0.5, 0.0, 1.0), Vector3(size.x + 4.0, 235.0, 2.0)],
+		[Vector3(size.x * 0.5, 0.0, -size.y - 1.0), Vector3(size.x + 4.0, 235.0, 2.0)],
 	]
 	for wall: Array in walls:
 		var box: BoxShape3D = BoxShape3D.new()

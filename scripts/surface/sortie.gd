@@ -20,6 +20,8 @@ const DOWN: StringName = &"bajar"
 static var arriving: StringName = &""
 ## Lo que lleva cada jugador al cambiar de escena: peer -> {"mano": estado del objeto}.
 static var carried: Dictionary = {}
+## La mochila pertenece al puesto del jugador, no al orden de carga del equipo.
+static var slots: Dictionary = {}
 ## El protagonista de este equipo (para pedir el jugador en la escena nueva).
 static var local_variant: String = "chico"
 ## Para las pruebas: quien cambia de escena en vez de [SceneRouter] (recibe la ruta).
@@ -31,9 +33,11 @@ static func travel(tree: SceneTree, down: bool) -> void:
 	if not tree.root.multiplayer.is_server():
 		return
 	carried.clear()
+	slots.clear()
 	var items: WorldItems = tree.get_first_node_in_group(WorldItems.GROUP) as WorldItems
 	for node: Node in tree.get_nodes_in_group(Player.GROUP):
 		var player: Player = node as Player
+		slots[player.peer_id] = player.slot
 		var held: Carryable = player.held_item()
 		if held == null:
 			continue
@@ -63,4 +67,5 @@ static func take_held(peer: int) -> ItemState:
 
 ## Se ha llegado: lo que dura el cambio de escena ya no hace falta.
 static func arrived() -> void:
+	slots.clear()
 	arriving = &""

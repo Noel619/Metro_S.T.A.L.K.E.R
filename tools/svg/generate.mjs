@@ -8,6 +8,7 @@
 // El texto no va en los SVG: se pone en Godot con las tipografías del juego.
 
 import rough from "roughjs";
+import { dispatch } from "./recados.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -692,6 +693,10 @@ ASSETS["cuaderno_mapa.svg"] = notebookMap;
 ASSETS["recibo.svg"] = receipt;
 ASSETS["sello.svg"] = stamp;
 ASSETS["ficha_encargo.svg"] = jobCard;
+ASSETS["recado_nota.svg"] = () => dispatch("nota");
+ASSETS["recado_quiosco.svg"] = () => dispatch(0);
+ASSETS["recado_taller.svg"] = () => dispatch(1);
+ASSETS["recado_tienda.svg"] = () => dispatch(2);
 
 mkdirSync(OUT_DIR, { recursive: true });
 for (const [name, build] of Object.entries(ASSETS)) {

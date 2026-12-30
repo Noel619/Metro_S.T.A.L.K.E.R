@@ -9,9 +9,8 @@ extends RefCounted
 ## esquina suroeste. En el mundo, x es el este, y es la altura y el norte es -z (como en la
 ## brújula): el punto (x, y) del plano a la altura h es Vector3(x, h, -y).
 ##
-## Godot no importa data/ciudad/ (tiene .gdignore): los archivos se leen tal cual. Así el
-## relieve conserva sus 16 bits, pero el plano solo se carga ejecutando desde el proyecto
-## (el editor), no en una build exportada.
+## El importador «keep» y los filtros de exportación conservan los PNG originales
+## junto a los JSON. El relieve se lee con sus 16 bits también fuera del editor.
 
 const DATA_DIR: String = "res://data/ciudad/"
 const COLUMNS: String = "ABCDEFGH"

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CustomerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/depot/customer_data.gd" id="1_cliente"]
+
+[resource]
+script = ExtResource("1_cliente")
+id = &"tornero"
+signature = "Piotr, tornero"
+variant = "chatarrero"
+cloth_color = Color(0.25, 0.37, 0.33, 1)
+wants_categories = Array[int]([5])
+wants_items = Array[StringName]([&"bobina"])
+buy_factor = 1.12
+sells = Array[StringName]([&"martillo"])
+sell_factor = 1.15
+buy_note = "La bobina de mi torno."
+sell_note = "Me quedan pocas.\nSon %d rublos."
+job_item = &"bobina"
+job_text = "La bobina de mi torno"
+job_pay = 82
+job_days = 5
+job_hint = "Nave de la fábrica, al este"

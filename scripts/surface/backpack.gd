@@ -9,8 +9,36 @@ extends RefCounted
 ## Lo que va suelto suena al andar: lo de metal o cristal que no tiene al lado algo
 ## blando (ropa, trapos, papeles, vendas). Empaquetar bien también es sigilo.
 
+enum Hook { BAR, CUTTER, MASK, ROPE, SLING }
+
 const SIZE: Vector2i = Vector2i(6, 5)
 const BELT_SLOTS: int = 3
+## En el guardado se conserva el índice de cada objeto. La columna -1 designa
+## una sujeción física. Así el filtro, las cuerdas y el botín siguen usando
+## las mismas operaciones de peso, consumo y réplica que el resto del equipo.
+const MOUNTS := {
+	"palanca": Hook.BAR,
+	"cizalla": Hook.CUTTER,
+	"mascara": Hook.MASK,
+	"mascara_militar": Hook.MASK,
+	"cuerda": Hook.ROPE,
+	"escoba": Hook.SLING,
+	"fregona": Hook.SLING,
+	"bidon": Hook.SLING,
+	"radio": Hook.SLING,
+	"caja_carton_grande": Hook.SLING,
+	"carton_plegado": Hook.SLING,
+	"caja_madera": Hook.SLING,
+	"caja_carton": Hook.SLING,
+	"bolsa_basura": Hook.SLING,
+	"lena": Hook.SLING,
+	"cubo": Hook.SLING,
+	"samovar": Hook.SLING,
+	"botas": Hook.SLING,
+	"bateria_coche": Hook.SLING,
+	"microscopio": Hook.SLING,
+	"paquete_correos": Hook.SLING
+}
 ## En el cinturón cabe lo que ocupa uno o dos huecos de la cuadrícula.
 const BELT_MAX_CELLS: int = 2
 ## Lo que suena si va suelto y lo que acolcha.
@@ -44,8 +72,34 @@ static func shape_of(data: ItemData, rotated: bool) -> Array[Vector2i]:
 	return cells
 
 
+static func hook_for(id: StringName) -> int:
+	return MOUNTS.get(String(id), -1)
+
+
+func mounted(hook: int) -> int:
+	if hook < 0:
+		return -1
+	return index_at(Vector2i(-1, hook))
+
+
+func hook_at(index: int) -> int:
+	if index < 0 or index >= entries.size():
+		return -1
+	var cell: Vector2i = entries[index].celda
+	return cell.y if cell.x == -1 else -1
+
+
 ## Cabe [param data] en [param cell] (girado o no), sin salirse ni pisar nada.
 func fits(data: ItemData, cell: Vector2i, rotated: bool = false, ignore: int = -1) -> bool:
+	if cell.x < 0:
+		return (
+			cell.x == -1
+			and cell.y >= 0
+			and cell.y == hook_for(data.id)
+			and mounted(cell.y) in [-1, ignore]
+		)
+	if hook_for(data.id) >= 0 and (ignore < 0 or hook_at(ignore) >= 0):
+		return false
 	var taken: Dictionary = _occupied(ignore)
 	for part: Vector2i in shape_of(data, rotated):
 		var at: Vector2i = cell + part
@@ -56,7 +110,13 @@ func fits(data: ItemData, cell: Vector2i, rotated: bool = false, ignore: int = -
 
 ## Mete [param state] en [param cell]. Devuelve si cabía.
 func place(state: ItemState, cell: Vector2i, rotated: bool = false) -> bool:
-	if state.data == null or not fits(state.data, cell, rotated):
+	if state.data == null:
+		return false
+	var hook := hook_for(state.data.id)
+	if hook >= 0:
+		cell = Vector2i(-1, hook)
+		rotated = false
+	if not fits(state.data, cell, rotated):
 		return false
 	entries.append({"estado": state.to_dict(), "celda": cell, "girado": rotated})
 	return true
@@ -67,6 +127,8 @@ func place(state: ItemState, cell: Vector2i, rotated: bool = false) -> bool:
 func auto_place(state: ItemState) -> bool:
 	if state.data == null:
 		return false
+	if hook_for(state.data.id) >= 0:
+		return place(state, Vector2i.ZERO)
 	for rotated: bool in [false, true]:
 		for y: int in SIZE.y:
 			for x: int in SIZE.x:
@@ -87,6 +149,10 @@ func take(index: int) -> ItemState:
 ## Lo que ocupa la celda [param cell] (su índice), o -1.
 func index_at(cell: Vector2i) -> int:
 	for index: int in entries.size():
+		if cell.x < 0 or hook_at(index) >= 0:
+			if entries[index].celda == cell:
+				return index
+			continue
 		var entry: Dictionary = entries[index]
 		var data: ItemData = ItemState.load_data(StringName(entry["estado"].get("id", "")))
 		if data == null:
@@ -99,7 +165,7 @@ func index_at(cell: Vector2i) -> int:
 
 ## Mueve lo que hay en [param index] a [param cell] (girado o no). Devuelve si cabía.
 func move(index: int, cell: Vector2i, rotated: bool) -> bool:
-	if index < 0 or index >= entries.size():
+	if index < 0 or index >= entries.size() or hook_at(index) >= 0 or cell.x < 0:
 		return false
 	var data: ItemData = _data(index)
 	if data == null or not fits(data, cell, rotated, index):
@@ -111,7 +177,7 @@ func move(index: int, cell: Vector2i, rotated: bool) -> bool:
 
 ## Cabe en el cinturón (es pequeño).
 static func belt_accepts(data: ItemData) -> bool:
-	return data != null and data.grid_shape.size() <= BELT_MAX_CELLS
+	return data != null and hook_for(data.id) < 0 and data.grid_shape.size() <= BELT_MAX_CELLS
 
 
 ## Pone [param state] en el hueco [param slot] del cinturón. Devuelve si cabía.
@@ -156,7 +222,11 @@ func loose_items() -> int:
 	var loose: int = 0
 	for index: int in entries.size():
 		var data: ItemData = _data(index)
-		if data == null or not (RATTLY.has(data.category) or RATTLY_ITEMS.has(data.id)):
+		if (
+			hook_at(index) >= 0
+			or data == null
+			or not (RATTLY.has(data.category) or RATTLY_ITEMS.has(data.id))
+		):
 			continue
 		var padded: bool = false
 		for cell: Vector2i in _cells(index):
@@ -180,7 +250,7 @@ func to_dict() -> Dictionary:
 		saved.append(
 			{"estado": entry["estado"], "celda": [cell.x, cell.y], "girado": entry["girado"]}
 		)
-	return {"mochila": saved, "cinturon": belt.duplicate(true)}
+	return {"mochila": saved, "cinturon": belt.duplicate(true), "anclajes": true}
 
 
 static func from_dict(data: Dictionary) -> Backpack:
@@ -201,6 +271,16 @@ static func from_dict(data: Dictionary) -> Backpack:
 				}
 			)
 		)
+	# Partidas de la 0.2.6. Las copias adicionales conservan sus celdas
+	# antiguas y se pueden retirar. Nunca se descarta una pieza.
+	if not data.has("anclajes"):
+		var used: Dictionary = {}
+		for entry in pack.entries:
+			var hook := hook_for(entry.estado.get("id", ""))
+			if hook >= 0 and not used.has(hook):
+				used[hook] = true
+				entry.celda = Vector2i(-1, hook)
+				entry.girado = false
 	var slots: Array = data.get("cinturon", [])
 	for slot: int in BELT_SLOTS:
 		pack.belt[slot] = slots[slot] if slot < slots.size() and slots[slot] is Dictionary else {}
@@ -213,6 +293,8 @@ func _data(index: int) -> ItemData:
 
 func _cells(index: int) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
+	if hook_at(index) >= 0:
+		return cells
 	var data: ItemData = _data(index)
 	if data == null:
 		return cells

@@ -91,12 +91,20 @@ var rests: Dictionary = {}
 var hold_routine: bool = false
 ## Para las capturas: la manada no piensa (cada perro sigue con lo último que se le dijo).
 var paused: bool = false
+var district_goal := Vector3.INF
+var fleeing := false
+var feeding := false
 
 var _think: float = 0.0
 var _mode_time: float = 0.0
 var _target: Percept
 var _route_index: int = 0
 var _rest_left: float = 0.0
+var _rest_place := Vector3.ZERO
+var _hunt_route := false
+var _progress_point := Vector3.INF
+var _blocked := 0.
+var _search := preload("res://scripts/ai/pack_search.gd").new()
 var _probe_time: float = 8.0
 var _ring: float = RING_START
 var _attacker: int = -1
@@ -141,13 +149,18 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server() or dogs.is_empty() or paused:
 		return
 	_mode_time += delta
+	_search.clock += delta
 	_bite_clock = maxf(0.0, _bite_clock - delta)
 	_think -= delta
 	if _think > 0.0:
 		return
 	_think = THINK_SECONDS
 	memory.forget(THINK_SECONDS)
+	_search.prune()
 	_wake_senses()
+	if district_goal.is_finite() and prefers_quarry(district_goal):
+		_follow_quarry()
+		return
 	_decide()
 	_act()
 
@@ -161,7 +174,7 @@ func _wake_senses() -> void:
 			if (node as Node3D).global_position.distance_to(dog.global_position) < SENSE_RANGE:
 				near = true
 				break
-		var watching: bool = mode != Mode.DESCANSO or dog == dogs[dogs.size() - 1]
+		var watching: bool = mode != Mode.DESCANSO or dog == dogs[_guard()]
 		dog.perception.sleeping = not near or not watching
 
 
@@ -195,7 +208,12 @@ func _decide_hunting(prey: Percept, clue: Percept, bait: Carryable) -> void:
 	if bait != null:
 		_start_eating(bait)
 	elif prey == null:
-		_enter(Mode.RASTREO if clue != null else Mode.RETIRADA, clue)
+		if clue == null:
+			_enter(Mode.RETIRADA, _target)
+		elif clue.sense == Percept.SMELL and clue.kind in [&"sangre", &"rastro"]:
+			_enter(Mode.RASTREO, clue)
+		else:
+			_enter(Mode.INVESTIGAR, clue)
 	else:
 		_hunt(prey)
 
@@ -207,8 +225,13 @@ func _decide_calm(prey: Percept, clue: Percept, bait: Carryable) -> void:
 	elif prey != null:
 		_hunt(prey)
 	elif clue != null and mode != Mode.INVESTIGAR and mode != Mode.RASTREO:
-		var trail: bool = clue.kind == &"rastro" or clue.kind == &"sangre"
+		var trail := clue.sense == Percept.SMELL and clue.kind in [&"rastro", &"sangre"]
 		_enter(Mode.RASTREO if trail else Mode.INVESTIGAR, clue)
+	elif mode == Mode.INVESTIGAR and _redirect(clue):
+		_target = clue
+		_mode_time = 0.
+		_search.begin(clue, _from_pack_to(clue.position))
+		memory.decide(&"nuevo_indicio", clue, Stimuli.clock())
 	elif mode == Mode.INVESTIGAR and _mode_time > 14.0:
 		_enter(Mode.RONDA)
 	elif mode == Mode.RASTREO and clue == null:
@@ -265,6 +288,12 @@ func _hunt(prey: Percept) -> void:
 func _enter(new_mode: Mode, percept: Percept = null) -> void:
 	if new_mode != mode:
 		_mode_time = 0.0
+		_rest_left = 0.
+		_blocked = 0.
+		if new_mode in [Mode.RONDA, Mode.INVESTIGAR, Mode.RETIRADA]:
+			_unreachable = 0.
+		if new_mode == Mode.INVESTIGAR and percept != null and not dogs.is_empty():
+			_search.begin(percept, _from_pack_to(percept.position))
 	mode = new_mode
 	_target = percept
 	if percept != null:
@@ -320,7 +349,9 @@ func _rest_at_den() -> void:
 		if dog.global_position.distance_to(spot) > 1.5:
 			dog.go_to(spot, Dog.Gait.WALK)
 		else:
-			dog.stop(&"vigilar" if index == dogs.size() - 1 else &"echado")
+			dog.stop(&"vigilar" if index == _guard() else &"echado")
+			if index == _guard():
+				dog.face(den + ring_offset(index + int(_mode_time / 6.), 9.))
 		dog.look_point = Vector3.INF
 		dog.sniffing = false
 
@@ -329,24 +360,49 @@ func _walk_route() -> void:
 	var route: PackedVector3Array = _route()
 	if route.is_empty():
 		return
+	# La ronda del día tiene más puntos que la de caza al atardecer.
+	if _hunt_route != _hunting_hours() or _route_index >= route.size():
+		_hunt_route = _hunting_hours()
+		_route_index = _nearest_route_point(route)
+		_rest_left = 0.
 	var lead: Dog = leader()
 	var gait: Dog.Gait = Dog.Gait.TROT if _hunting_hours() else Dog.Gait.WALK
 	if _rest_left > 0.0:
 		_rest_left -= THINK_SECONDS
 		for index: int in dogs.size():
 			var dog: Dog = dogs[index]
-			var spot: Vector3 = route[_route_index] + ring_offset(index, 3.0)
+			var spot := _free_spot(dog, _rest_place + ring_offset(index, 3.0))
+			dog.sniffing = false
+			dog.look_point = Vector3.INF
 			if dog.global_position.distance_to(spot) > 2.0:
 				dog.go_to(spot, Dog.Gait.WALK)
 			else:
 				var poses: Array[StringName] = [&"echado", &"olfatear", &"quieto", &"vigilar"]
-				dog.stop(poses[(index + int(_mode_time / 9.0)) % poses.size()])
+				var beat := 5.3 + index * .72
+				var gesture: StringName = poses[(index + int(_mode_time / beat)) % poses.size()]
+				if index == int(_mode_time / 11.) % dogs.size():
+					gesture = &"vigilar"
+					dog.face(spot + ring_offset(index + int(_mode_time / 4.), 6.))
+				dog.stop(gesture)
+				dog.sniffing = gesture == &"olfatear"
 		return
+	if not _progress_point.is_finite() or _progress_point.distance_to(lead.global_position) > 1.35:
+		_progress_point = lead.global_position
+		_blocked = 0.
+	else:
+		_blocked += THINK_SECONDS
+		if _blocked >= 7.:
+			_route_index = (_route_index + 1) % route.size()
+			_blocked = 0.
 	var point: Vector3 = route[_route_index]
 	if lead.global_position.distance_to(point) < 3.0:
 		if rests.has(_route_index) and not _hunting_hours():
 			_rest_left = float(rests[_route_index])
+			_rest_place = point
 		_route_index = (_route_index + 1) % route.size()
+		if _rest_left > 0.:
+			lead.stop(&"vigilar")
+			return
 		point = route[_route_index]
 	lead.go_to(point, gait)
 	lead.sniffing = _route_index % 3 == 1
@@ -358,20 +414,25 @@ func _investigate() -> void:
 	if _target == null:
 		_enter(Mode.RONDA)
 		return
-	var spot: Vector3 = _target.position
-	for index: int in dogs.size():
-		var dog: Dog = dogs[index]
-		if index < 2:
-			if dog.global_position.distance_to(spot) > 2.5:
-				dog.go_to(spot + ring_offset(index, 1.5), Dog.Gait.TROT)
-				dog.sniffing = false
-			else:
-				dog.stop(&"olfatear")
-				dog.sniffing = true
+	for i: int in dogs.size():
+		var dog: Dog = dogs[i]
+		var spot := _free_spot(dog, _target.position + _search.sector(i, _mode_time))
+		var rel := dog.global_position - spot
+		var gap := Vector2(rel.x, rel.z).length()
+		dog.sniffing = i < 3 and gap < 2.
+		dog.look_point = Vector3.INF
+		if gap > 1.3 and (i < 3 or _mode_time > 3.):
+			dog.go_to(spot, Dog.Gait.TROT if gap > 5. else Dog.Gait.WALK)
+		elif dog.sniffing:
+			dog.stop(&"olfatear")
 		else:
+			var scan := sin(_mode_time * 1.3 + i) * .82
+			var gaze := -_search.axis if i == dogs.size() - 1 and i >= 3 else _search.axis
 			dog.stop(&"vigilar")
-			dog.face(spot)
-		dog.look_point = spot + Vector3.UP * 0.5
+			dog.look_point = (
+				dog.global_position + gaze.rotated(Vector3.UP, scan) * 5. + Vector3.UP * .65
+			)
+			dog.face(dog.look_point)
 
 
 func _track() -> void:
@@ -407,7 +468,7 @@ func _probe() -> void:
 		var dog: Dog = dogs[index]
 		# Se abren en abanico, a unos 30 m.
 		var spread: float = deg_to_rad((index - (dogs.size() - 1) * 0.5) * 18.0)
-		var spot: Vector3 = prey - approach.rotated(Vector3.UP, spread) * PROBE_DISTANCE
+		var spot := _free_spot(dog, prey - approach.rotated(Vector3.UP, spread) * PROBE_DISTANCE)
 		if dog.global_position.distance_to(prey) > PROBE_DISTANCE + 2.0:
 			dog.go_to(spot, Dog.Gait.STALK if dog == lead else Dog.Gait.WALK)
 		else:
@@ -431,7 +492,7 @@ func _surround() -> void:
 		)
 		if index % 2 == 0:
 			angle = -angle
-		var spot: Vector3 = prey - front.rotated(Vector3.UP, angle) * _ring
+		var spot := _free_spot(dog, prey - front.rotated(Vector3.UP, angle) * _ring)
 		var far: bool = dog.global_position.distance_to(spot) > 4.0
 		if dog.global_position.distance_to(spot) > 1.2:
 			dog.go_to(spot, Dog.Gait.TROT if far else Dog.Gait.STALK)
@@ -449,8 +510,10 @@ func _chase() -> void:
 	for index: int in dogs.size():
 		var dog: Dog = dogs[index]
 		# Cada uno un poco por su lado, para cerrarle el paso.
-		var side: Vector3 = Vector3(sin(index * 2.1), 0.0, cos(index * 2.1)) * minf(3.0, index)
-		dog.go_to(prey + side, Dog.Gait.GALLOP)
+		var goal := _search.intercept(
+			_target, index, _from_pack_to(prey), dog.global_position.distance_to(prey)
+		)
+		dog.go_to(_free_spot(dog, goal), Dog.Gait.GALLOP)
 		dog.look_point = prey + Vector3.UP
 		dog.sniffing = false
 		_try_bite(dog)
@@ -474,7 +537,7 @@ func _attack() -> void:
 				_try_bite(dog)
 			continue
 		var angle: float = TAU * index / dogs.size()
-		var spot: Vector3 = prey + Vector3(cos(angle), 0.0, sin(angle)) * RING_END
+		var spot := _free_spot(dog, prey + Vector3(cos(angle), 0.0, sin(angle)) * RING_END)
 		if dog.global_position.distance_to(spot) > 1.5:
 			dog.go_to(spot, Dog.Gait.TROT)
 		else:
@@ -501,16 +564,17 @@ func _eat() -> void:
 
 func _retreat() -> void:
 	var spot: Vector3 = _target.position if _target != null else leader().global_position
-	for index: int in dogs.size():
-		var dog: Dog = dogs[index]
-		if _mode_time < 6.0:
-			dog.stop(&"olfatear" if index % 2 == 0 else &"grunir")
+	var route := _route()
+	for i: int in dogs.size():
+		var dog: Dog = dogs[i]
+		dog.sniffing = _mode_time < 6. and i % 2 == 0
+		if _mode_time < 6. or route.is_empty():
+			dog.stop(&"olfatear" if dog.sniffing else &"vigilar")
 			dog.face(spot)
-			dog.sniffing = true
-		else:
-			dog.sniffing = false
-			_follow(leader(), Dog.Gait.WALK, 3.0)
-			leader().go_to(_route()[_nearest_route_point(_route())], Dog.Gait.WALK)
+		dog.look_point = Vector3.INF
+	if _mode_time >= 6. and not route.is_empty():
+		leader().go_to(route[_nearest_route_point(route)], Dog.Gait.WALK)
+		_follow(leader(), Dog.Gait.WALK, 3.)
 
 
 # -- Morder ----------------------------------------------------------------------
@@ -520,7 +584,7 @@ func _try_bite(dog: Dog) -> void:
 	if _bite_clock > 0.0 or _target == null:
 		return
 	var victim: Player = _victim_near(dog)
-	if victim == null:
+	if victim == null or not _clear_bite(dog, victim):
 		return
 	dog.stop(&"morder")
 	dog.face(victim.global_position)
@@ -535,7 +599,7 @@ func _close_jaws(dog: Dog, victim: Player) -> void:
 		return
 	if dog.global_position.distance_to(victim.global_position) > BITE_REACH + 0.4:
 		return
-	if victim.global_position.y - dog.global_position.y > REACH_HEIGHT:
+	if not _clear_bite(dog, victim):
 		return
 	var wounds: Wounds = Wounds.find(get_tree())
 	if wounds != null:
@@ -551,6 +615,8 @@ func _victim_near(dog: Dog) -> Player:
 	for node: Node in get_tree().get_nodes_in_group(Player.GROUP):
 		var player: Player = node as Player
 		if player.condition.dead:
+			continue
+		if _target != null and _target.subject != 0 and player.peer_id != _target.subject:
 			continue
 		if player.global_position.distance_to(dog.global_position) <= BITE_REACH:
 			if player.global_position.y - dog.global_position.y <= REACH_HEIGHT:
@@ -577,6 +643,7 @@ func _next_attacker(prey: Vector3) -> int:
 ## Un perro ha percibido algo: la manada lo sabe (y si es una presa que no
 ## esperaba, ladra y se lo cuenta a los que lo oyen).
 func _on_perceived(percept: Percept, dog: Dog) -> void:
+	_search.observe(percept)
 	memory.remember(percept.copy())
 	if percept.sense == Percept.SIGHT and percept.kind == &"presa" and mode < Mode.TANTEO:
 		_bark(percept, dog)
@@ -599,29 +666,36 @@ func _bark(percept: Percept, dog: Dog = null) -> void:
 
 ## Lo más seguro que sabe la manada de una presa (vista, olida o sangre).
 func _best_prey() -> Percept:
-	var found: Percept = null
-	for key: String in memory.facts:
-		var fact: Percept = memory.facts[key]
-		if not PREY_KINDS.has(fact.kind) or fact.certainty < PREY_CERTAINTY:
+	var best: Percept
+	var score := -INF
+	for p: Percept in memory.facts.values():
+		if p.kind not in PREY_KINDS or p.certainty < PREY_CERTAINTY or not _search.contact(p):
 			continue
-		if found == null or fact.certainty > found.certainty:
-			found = fact
-	return found
+		var rank := _search.priority(p, _target)
+		if rank > score:
+			best = p
+			score = rank
+	return best
 
 
 ## Una pista: un ruido, algo que se movió, un rastro, o una presa de la que no se
 ## está seguro.
 func _best_clue() -> Percept:
-	var found: Percept = null
-	for key: String in memory.facts:
-		var fact: Percept = memory.facts[key]
-		if fact.certainty < CLUE_CERTAINTY or IGNORED_KINDS.has(fact.kind):
+	var best: Percept
+	var score := -INF
+	for p: Percept in memory.facts.values():
+		if p.certainty < CLUE_CERTAINTY or IGNORED_KINDS.has(p.kind):
 			continue
-		if PREY_KINDS.has(fact.kind) and fact.certainty >= PREY_CERTAINTY:
+		var age := _search.age(p)
+		if age > (6. if p.origin().sense == Percept.HEARING else 8.):
 			continue
-		if found == null or fact.certainty > found.certainty:
-			found = fact
-	return found
+		if PREY_KINDS.has(p.kind) and p.certainty >= PREY_CERTAINTY and _search.contact(p):
+			continue
+		var rank := p.certainty - minf(.8, .115 * age)
+		if rank > score:
+			best = p
+			score = rank
+	return best
 
 
 func _forget_prey(prey: Percept) -> void:
@@ -637,34 +711,24 @@ func _forget_prey(prey: Percept) -> void:
 
 ## La presa corre: lo vio algún perro hace poco y va deprisa.
 func _prey_running(prey: Percept) -> bool:
-	if prey.subject == 0 or Stimuli.clock() - prey.time > 1.0:
-		return false
-	var player: Player = Player.find(get_tree(), prey.subject)
-	return player != null and player.move_speed >= RUNNING_PREY
+	return _search.velocity_of(prey).length() >= RUNNING_PREY
 
 
 ## Se puede llegar a donde está la presa (por el suelo, sin subir más de un metro).
 func _reachable(prey: Percept) -> bool:
-	var lead: Dog = leader()
+	var lead := leader()
 	if lead == null:
 		return false
-	var nav: CityNav = lead.nav
-	if nav != null and not nav.is_walkable(CityPlan.to_plan(prey.position)):
+	if lead.nav != null and not lead.nav.is_walkable(CityPlan.to_plan(prey.position)):
 		return false
-	if prey.subject != 0:
-		var player: Player = Player.find(get_tree(), prey.subject)
-		if player != null and player.global_position.y - _ground_under(player) > REACH_HEIGHT:
-			return false
-	return true
-
-
-func _ground_under(player: Player) -> float:
-	# Lo más bajo que pisan los perros cerca: el de cualquiera de ellos.
-	var lowest: float = INF
+	var close := false
 	for dog: Dog in dogs:
-		if dog.global_position.distance_to(player.global_position) < 12.0:
-			lowest = minf(lowest, dog.global_position.y)
-	return player.global_position.y if lowest == INF else lowest
+		var gap := prey.position - dog.global_position
+		if Vector2(gap.x, gap.z).length() < 12.:
+			close = true
+			if absf(gap.y) <= REACH_HEIGHT:
+				return true
+	return not close
 
 
 func _visible_bait() -> Carryable:
@@ -743,7 +807,9 @@ func _follow(lead: Dog, gait: Dog.Gait, spacing: float) -> void:
 		var dog: Dog = dogs[index]
 		var row: float = ceilf(index / 2.0)
 		var lateral: float = (1.0 if index % 2 == 0 else -1.0) * spacing * 0.6
-		var spot: Vector3 = lead.global_position + behind * row * spacing + side * lateral
+		var drift := sin(_mode_time * (.4 + index * .035) + index * 2.6)
+		var offset := behind * (row * spacing + drift * .68) + side * (lateral + drift * .85)
+		var spot := _free_spot(dog, lead.global_position + offset)
 		if dog.global_position.distance_to(spot) > 1.5:
 			var far: bool = dog.global_position.distance_to(spot) > 10.0
 			dog.go_to(spot, Dog.Gait.TROT if far else gait)
@@ -784,3 +850,77 @@ func _fresher_ahead(tracks: Tracks, mark: Dictionary, blood: bool) -> Dictionary
 static func ring_offset(index: int, radius: float) -> Vector3:
 	var angle: float = TAU * index / 6.0 + 0.4
 	return Vector3(cos(angle), 0.0, sin(angle)) * radius
+
+
+func _guard() -> int:
+	return posmod(dogs.size() - 1 - int(_mode_time / 43.), maxi(dogs.size(), 1))
+
+
+func _redirect(clue: Percept) -> bool:
+	if clue == null or _target == null or _mode_time < 1.2:
+		return false
+	return (
+		clue.time > _target.time
+		and clue.position.distance_to(_target.position) > 3.
+		and clue.certainty >= .42
+		and _search.age(clue) < 1.5
+	)
+
+
+func _free_spot(dog: Dog, desired: Vector3) -> Vector3:
+	if dog.nav == null:
+		return desired
+	var cell := dog.nav.nearest_walkable(CityPlan.to_plan(desired), 3)
+	if not dog.nav.is_walkable(cell):
+		return dog.global_position
+	return CityPlan.to_world(cell, desired.y)
+
+
+func _clear_bite(dog: Dog, victim: Player) -> bool:
+	if not dog.is_inside_tree() or not victim.is_inside_tree():
+		return false
+	if absf(dog.global_position.y - victim.global_position.y) > REACH_HEIGHT:
+		return false
+	var start := dog.global_position + Vector3.UP * .54
+	var end := victim.global_position + Vector3.UP * .56
+	var query := PhysicsRayQueryParameters3D.create(
+		start, end, 1, [dog.get_rid(), victim.get_rid()]
+	)
+	query.hit_from_inside = true
+	return dog.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## La orden compartida se renueva solo con visibilidad desde el nivel.
+func _follow_quarry() -> void:
+	var lead := leader()
+	if feeding:
+		for dog: Dog in dogs:
+			dog.stop(&"comer" if dog == lead else &"vigilar")
+			dog.face(district_goal)
+		return
+	if not fleeing and lead.global_position.distance_to(district_goal) < 1.4:
+		lead.face(district_goal)
+		if lead.pose != &"morder":
+			lead.stop(&"grunir")
+	else:
+		lead.go_to(district_goal, Dog.Gait.GALLOP)
+	for i in range(1, dogs.size()):
+		var dog: Dog = dogs[i]
+		var spot := _free_spot(dog, district_goal + ring_offset(i, 3.2))
+		if dog.global_position.distance_to(spot) > 1.45:
+			dog.go_to(spot, Dog.Gait.GALLOP)
+		else:
+			dog.stop(&"vigilar")
+			dog.face(district_goal)
+		dog.sniffing = false
+		dog.look_point = district_goal + Vector3.UP * .7
+
+
+## Sigue con la presa de la ciudad si el otro contacto queda más lejos.
+func prefers_quarry(at: Vector3) -> bool:
+	if paused or mode in [Mode.COMER, Mode.ATAQUE] or dogs.is_empty():
+		return false
+	var prey := _best_prey()
+	if prey == null:
+		return true
+	return _nearest_to(at) + 2. < _nearest_to(prey.position)

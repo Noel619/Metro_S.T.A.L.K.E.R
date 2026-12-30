@@ -47,6 +47,19 @@ func test_the_plaza_has_doors_loot_and_signs() -> void:
 			near_plaza += 1
 	assert_true(near_plaza > 30, "el botín de la primera visita (%d)" % near_plaza)
 	assert_true(bool(_surface.world.value(SurfaceSites.WORLD_ID, "sembrado", false)))
+	# El mismo mundo puede cargarse varias veces sin reponer lo que se llevaron.
+	_surface.sites.seed_loot()
+	for order: Dictionary in Dispatches.ORDERS:
+		var site: Node3D = _surface.city.kit_models[order.site]
+		var slots: Array = site.get_meta(&"kit_botin")
+		var expected: Vector3 = site.to_global(slots[order.spot]["punto"])
+		var found: int = 0
+		for item: Carryable in _surface.items.items():
+			if item.state.data.id != order.item:
+				continue
+			found += 1
+			assert_true(item.body().global_position.distance_to(expected) < 0.5, order.site)
+		assert_eq(found, 1, "un solo ejemplar de %s" % order.item)
 	var father: Array = _surface.chalk.marks().filter(
 		func(mark: Dictionary) -> bool: return mark.get("padre", false)
 	)

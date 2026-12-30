@@ -179,7 +179,10 @@ func _on_day_started(day: int) -> void:
 
 
 static func morning_paper(day: int) -> Dictionary:
-	var lines: Array = ["*Día %d" % day, "Impuesto de hoy: %d ₽." % GameState.TAX_PER_DAY]
+	var lines: Array = [
+		"*Día %d" % day,
+		"Impuesto de hoy: %d ₽." % (GameState.TAX_PER_DAY - (3 if Improvements.owns(7) else 0))
+	]
 	if GameState.debt > 0:
 		lines.append("Se nos debe: %d ₽." % GameState.debt)
 		if GameState.debt >= GameState.SEAL_DEBT:

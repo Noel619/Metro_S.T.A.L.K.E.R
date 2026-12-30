@@ -737,7 +737,7 @@ def build_alarm_clock() -> bpy.types.Object:
 
 def build_wristwatch() -> bpy.types.Object:
     """El reloj de pulsera (F3-05), puesto: la muñeca con el puño de la manga de punto,
-    la correa de cuero y el reloj de cara arriba (+Z), con el 12 hacia +Y. No es un
+    la correa de cuero y el reloj de cara arriba (+Z), con el 12 hacia +X. No es un
     objeto suelto: lo enseña el juego al levantar la muñeca (R).
 
     Nodos propios, con el origen en su eje: ``aguja_horas`` y ``aguja_minutos`` (giran
@@ -745,9 +745,34 @@ def build_wristwatch() -> bpy.types.Object:
     """
     root = tb.empty("reloj_puesto")
     mb = tb.MeshBuilder(seed=401)
-    # La muñeca (la piel, a lo largo de Y) y el puño de la manga, de lana.
-    mb.cylinder(0.026, 0.13, (0.0, -0.02, -0.03), "#C9A58B", rotation=(90.0, 0.0, 0.0), segments=14)
-    mb.cylinder(0.036, 0.07, (0.0, 0.075, -0.03), "#4A4540", rotation=(90.0, 0.0, 0.0), segments=14)
+    # Manga acolchada y puño de canalé. El brazo sigue fuera del encuadre.
+    def band(y, width, radius, color):
+        mb.cylinder(radius, width, (0.0, y, -0.03), color, rotation=(90, 0, 0), segments=16)
+
+    band(-0.002, 0.090, 0.026, "#AA826B")
+    band(0.075, 0.070, 0.036, "#4A4540")
+    band(0.227, 0.24, 0.047, "#494C40")
+    for k in range(6):
+        y = 0.121 + 0.029 * k
+        band(y, 0.024, 0.049 + math.sin(k * 3.8) * 0.002, "#555844")
+        band(y + 0.011, 0.003, 0.050, "#353632")
+    band(0.107, 0.009, 0.043, LEATHER_DARK)
+    band(0.103, 0.002, 0.043, BRASS_DARK)
+    # Mitón izquierdo. Los dedos se cierran sobre la palma, con el pulgar hacia el cuerpo.
+    band(-0.037, 0.023, 0.029, "#352923")
+    band(-0.031, 0.003, 0.030, LEATHER)
+    mb.sphere(0.035, (0, -0.069, -0.030), "#4B3A31", scale=(1.06, 1.24, 0.78))
+    mb.box((0.052, 0.039, 0.009), (0, -0.069, -0.006), "#624A38", bevel=0.004)
+    for side in [-1, 1]:
+        for k in range(6):
+            mb.box((0.001, 0.003, 0.001), (side * 0.022, -0.055 - k * 0.005, -0.001), "#BC9066")
+    for i, reach in enumerate([0.101, 0.108, 0.111, 0.105]):
+        x = (i - 1.5) * 0.017
+        mb.sphere(0.0096, (x, -reach, -0.022), "#503E34", scale=(1.0, 1.74, 1.52), segments=10)
+        mb.cylinder(0.009, 0.037, (x, -reach - 0.005, -0.042), "#392C26", rotation=(15, 0, 0), segments=10)
+        mb.sphere(0.009, (x, -reach, -0.060), "#2B231F", segments=10)
+    mb.sphere(0.015, (0.032, -0.080, -0.043), "#49372D", scale=(1, 1.8, 1.06))
+    mb.sphere(0.013, (0.033, -0.100, -0.053), "#382C26", scale=(1, 1.35, 1))
     for k in range(9):
         y = 0.044 + k * 0.007
         mb.cylinder(0.0375, 0.0025, (0.0, y, -0.03), "#3E3A35", rotation=(90.0, 0.0, 0.0), segments=14)

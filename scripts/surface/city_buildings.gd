@@ -13,6 +13,8 @@ extends RefCounted
 ## Las fachadas llevan ventanas pintadas (el alfa del color marca dónde) y el hollín de
 ## los incendios oscurece la parte alta.
 
+const Architecture := preload("res://scripts/world/quarters/architecture.gd")
+const Park := preload("res://scripts/world/quarters/park.gd")
 ## El Edificio Partido: falta la mitad que miraba a la bomba.
 const SPLIT_BY_BLAST: PackedStringArray = ["ZC-01"]
 ## Agujas dobladas por la onda: hacia dónde apunta la punta (grados desde el este).
@@ -75,6 +77,7 @@ const COLORS: Dictionary = {
 const FOUNDATION: float = 1.0
 
 var plan: CityPlan
+var details := {}
 
 
 func _init(city_plan: CityPlan) -> void:
@@ -112,6 +115,20 @@ func pieces(building: Dictionary) -> Array[Dictionary]:
 
 ## La malla del edificio, con el origen en [param origin] (un punto del plano a la cota 0).
 func build(building: Dictionary, origin: Vector2) -> MeshBuffer:
+	if building.id in Park.MODELS:
+		return Park.new(null, building.id).build(building)
+	if Architecture.supports(building):
+		var design := Architecture.new(null, building.id)
+		var fp := Architecture.Footprint
+		var pos := fp.front(building)
+		var threshold: float = (
+			fp.SIDE_DOORS[building.id][2]
+			if fp.SIDE_DOORS.has(building.id)
+			else plan.height_at(pos[0])
+		)
+		design.generate(building, origin, threshold + .18)
+		details[building.id] = design.trim
+		return design.shell
 	var mesh: MeshBuffer = MeshBuffer.new()
 	var info: Dictionary = plan.data["tipos"][building["tipo"]]
 	var ground: float = building["cota"]

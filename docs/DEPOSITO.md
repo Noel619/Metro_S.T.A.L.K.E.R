@@ -1,5 +1,11 @@
 # El depósito jugable (Fase 2)
 
+[Estación de metro · guía de servicios y capturas](ANDEN.md)
+
+Cruza los cuatro arcos frente a la consigna. En el andén hay dos vagones habitados, un mercado, un comedor, una enfermería y dos túneles de servicio. Mira las placas pequeñas con las manos libres y usa **F**. El manual de **F6** incluye indicaciones.
+
+En [Siete nombres](INVIERNO.md) se suman las reformas, el tablero compartido, el manual de limpieza y los encargos de ocho clientes.
+
 Cómo es el depósito, qué se hace en él y cómo está construido por dentro. Es la referencia de la Fase 2: el diseño de juego está en el [README](../README.md#5-el-depósito-gestión) (secciones 4 y 5); aquí se concreta.
 
 Objetivo de la fase: **trabajar en el depósito da gusto, de principio a fin**. Se juega el recorrido entero, del primer día sucio a la primera venta, sin una sola caja de texto: todo lo que hay que saber está en papeles, instrumentos y objetos del mundo.
@@ -44,12 +50,30 @@ Mide **9 × 7 m**, con una bóveda rebajada de ladrillo encalado (de 2,7 m en lo
 
 | Tecla | Qué hace |
 |---|---|
+| J | Leer los recados de expedición y la nota del padre. A y D o rueda para pasar de hoja. J para cerrar |
+| Tab | Abrir el cuaderno. En la mesa también se abre con F |
+| I | Guardar el objeto que llevas o abrir la mochila con las manos libres |
+| F1 | Mostrar u ocultar los controles |
 | F | Coger y soltar; usar lo que tienes delante (la puerta, la persiana, la llave de la pila, la caja de los rublos, la caja de las etiquetas, el rollo de bolsas, el cubo, el catre) y leer los papeles (la nota de la puerta, el libro de cuentas, las fichas del corcho, el aviso de la mañana) |
 | Botón izquierdo (mantener) | Trabajar con lo que llevas sobre lo que tienes delante, moviendo el ratón: barrer, fregar, quitar telarañas, abrir cajas, atornillar, hacer palanca, cepillar, coser, atar una etiqueta, embolsar, tirar a la basura, pagar, comer |
 | Botón derecho (mantener) | Acercarte lo que llevas y girarlo para inspeccionarlo |
 | Rueda | Con una etiqueta o un fajo de billetes en la mano: cambiar el precio o el dinero (de uno en uno hasta 20, de cinco hasta 100 y de diez en adelante) |
 
 Todo lo que se trabaja avanza con el movimiento del ratón, no con el tiempo: frotar más rápido limpia antes, y parar es parar. Cada herramienta tiene su gesto: barrer, fregar, quitar telarañas y coser son pasadas largas; cepillar y limpiar contactos, frotar corto; atornillar y la bombilla, círculos (en el sentido del reloj aprieta, al revés afloja); la palanca y abrir una caja, tirar hacia abajo. Lo que es un momento (atar una etiqueta, embolsar, tirar algo, pagar, comer, cargar la estufa) se hace manteniendo el botón.
+
+### Los recados de expedición
+
+Las fichas de la mesa del fondo están disponibles desde el primer día. Puedes llevar varios recados en una misma salida, resolverlos en cualquier orden o volver otro día. Las pistas se reconocen por las fachadas y las referencias del entorno. La partida solo se guarda al dormir.
+
+| Recado | Quién paga | Objeto | Pago |
+|---|---|---|---:|
+| El último carrete | Lev Abrámovich | Cámara de fotos | 140 ₽ |
+| Alta tensión | Gleb | Llave inglesa | 55 ₽ |
+| Turno de noche | Nadia | Antibióticos | 160 ₽ |
+
+Para entregar, deja el objeto en el centro del mostrador, del lado de la ventanilla. Con el negocio abierto, su dueño tendrá prioridad en el siguiente turno. Si hay alguien, espera a que termine. Recoge los billetes para aceptar. Quitar el objeto antes de cobrar cancela la oferta. El precio del recado es fijo. La ficha se marca como pagada para todo el grupo.
+
+Los recados no caducan. Los encargos que un cliente deja en el otro corcho conservan sus plazos. El anfitrión coloca cada pieza una sola vez, también al volver a subir desde una partida anterior a esta versión. Si dejas algo en el suelo tendrás que volver a buscarlo allí.
 
 ## 3. El día
 
@@ -137,11 +161,11 @@ Se recorre el pasillo frente al depósito (6 m de ancho y unos 30 de largo):
 - **La ventanilla de la administración**, con su buzón de pagos.
 - **El contenedor** de la basura.
 - **La escalera mecánica**, al fondo: tres escaleras paradas que suben a oscuras hacia la compuerta (en la Fase 3 se sube). La reja de abajo está cerrada.
-- El resto de la estación se ve por los arcos (tiendas de campaña, ropa tendida, luces, humo, gente), pero no se puede pasar: vallas y bultos.
+- Desde la versión 0.2.4 los cuatro arcos permiten pasar al [andén habitado](ANDEN.md), de 52 m de largo. A cada extremo hay un túnel de 12 m.
 
 ### 4.9 Respuesta táctil (F2-13)
 
-Sin sonido por ahora (decisión del equipo). Polvo al barrer, al quitar telarañas, al soltar algo pesado en el suelo, al abrir las cajas y al sacar la bolsa del cubo; los papeles caen y se asientan; la persiana tiembla atascada; la lámpara se balancea al cambiar la bombilla; las agujas de la báscula y del dosímetro oscilan antes de pararse y el piloto parpadea más deprisa cuanto más marca; las tapas de la caja de los rublos y del contenedor se levantan y caen; el libro se abre al leerlo; el catre cruje; la estufa da luz que tiembla; los clientes ponen cara según el trato.
+La estación tiene ambiente propio y transiciones en la escalera. Polvo al barrer, al quitar telarañas, al soltar algo pesado en el suelo, al abrir las cajas y al sacar la bolsa del cubo; los papeles caen y se asientan; la persiana tiembla atascada; la lámpara se balancea al cambiar la bombilla; las agujas de la báscula y del dosímetro oscilan antes de pararse y el piloto parpadea más deprisa cuanto más marca; las tapas de la caja de los rublos y del contenedor se levantan y caen; el libro se abre al leerlo; el catre cruje; la estufa da luz que tiembla; los clientes ponen cara según el trato.
 
 ### 4.10 Dos jugadores a la vez (F2-14)
 
@@ -178,11 +202,11 @@ Para verlo sin jugar: `scenes/debug/revision_deposito.tscn` monta el depósito c
 | F2-06 Dosímetro y descontaminación | Hecha |
 | F2-07 Banco de trabajo | Hecha (tres recetas) |
 | F2-08 Báscula, etiquetas, estanterías | Hecha |
-| F2-09 Mostrador y cliente | Hecha (tres clientes) |
+| F2-09 Mostrador y cliente | Hecha (ocho clientes) |
 | F2-10 Encargos y libro de cuentas | Hecha |
 | F2-11 Impuesto y comida | Hecha |
 | F2-12 El trozo de estación | Hecha |
-| F2-13 Respuesta táctil | Hecha, sin sonido (decisión: por ahora no) |
+| F2-13 Respuesta táctil | Hecha con ambiente, papel, pasos y gestos |
 | F2-14 Todo sincronizado | Hecha: lo cambia el anfitrión y lo ven todos; la prueba de red recorre parte del primer día y una venta con dos equipos |
 
 Pendiente para más adelante: el sonido y mojar la fregona en el cubo. Los clientes y la vendedora tienen modelo y cara propios (D-058).

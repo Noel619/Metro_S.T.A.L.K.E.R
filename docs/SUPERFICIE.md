@@ -4,7 +4,7 @@ Cómo es una salida, qué se hace arriba y cómo está construido por dentro. Es
 
 Objetivo de la fase: **una salida corta en la que planificar sirva y la Jauría dé miedo de verdad.** Subir por la escalera, llegar a un objetivo de La Plaza y volver, en 10 a 20 minutos, sin un solo marcador en pantalla.
 
-**Sin sonido todavía** (decisión de la fase, D-061): el ruido se simula entero para la inteligencia artificial (los perros oyen), pero no suena nada. Mientras no haya audio, lo que suena se ve: cada ruido fuerte deja en el suelo unas **ondas de tinta** que se abren desde donde sonó, del tamaño de lo lejos que se oye (los tuyos y los que oirías). Es la misma convención de los dibujos animados, y cuando llegue el sonido se quedará como opción de accesibilidad.
+La versión 0.2 incorpora ambiente, música y efectos espaciales. Las ondas de tinta y los subtítulos direccionales se ajustan en F2. La [guía de invierno](INVIERNO.md) describe los portales, la campaña y las nuevas amenazas.
 
 ## 1. La salida
 
@@ -48,6 +48,8 @@ Objetivo de la fase: **una salida corta en la que planificar sirva y la Jauría 
 | Botón derecho | Inspeccionar lo que llevas; con los prismáticos, mirar por ellos |
 | 1, 2, 3 | Sacar lo que llevas en ese hueco del cinturón, o guardar ahí lo que tienes en la mano |
 | I | Arrodillarte y abrir la mochila (o guardar en ella lo que llevas en la mano) |
+| J | Leer los [recados de la consigna](DEPOSITO.md#los-recados-de-expedición) y la nota del padre. A y D o rueda para pasar de hoja. La ciudad sigue en marcha |
+| F1 | Mostrar u ocultar los controles |
 | Tab | Abrir el cuaderno |
 | T | Encender y apagar la linterna |
 | R (mantener) | Mirar el reloj de pulsera |
@@ -289,5 +291,5 @@ El plan de cada objetivo era este (queda para cuando se recorran las casas):
 | F3-10 La Jauría | Hecha: seis perros con su modelo y sus animaciones, la manada con sus modos, su rutina, sus rutas por la rejilla del plano, sus ladridos y sus tres escenarios de prueba |
 | F3-11 Miedo | Hecho: sube con los perros a la vista o al oído, los golpes, la oscuridad y la sangre perdida; tiemblan las manos y la linterna y reacciona el dibujo |
 | F3-12 Heridas | Hechas: la mordedura, la sangre que gotea y se huele, vendarse, morir y perder la partida |
-| F3-13 Audio | Aplazado: sin sonido por ahora (D-061); el ruido existe para la IA y se ve en las ondas de tinta |
+| F3-13 Audio | Oclusión, ambiente, viento, pasos, música y reverberación. Queda la mezcla final en F8-04. |
 | F3-14 La Plaza | La salida entera (la reja y la escalera del depósito, la esclusa y la compuerta del vestíbulo, y la vuelta, con el depósito como se dejó); los edificios menores enteros y por dentro (quioscos, tiendas, trasteros, palomar, transformador) con sus puertas y su botín; el mirador del vestíbulo con su escalera y su argolla; las señales de la Jauría y la marca de tu padre. Pendientes: Correos, el Gastronom, el Banco y el paso subterráneo (D-067) |

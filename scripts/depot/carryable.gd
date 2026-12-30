@@ -67,6 +67,8 @@ const LANDED_SPEED: float = 0.4
 var state: ItemState
 ## Quién lo lleva (0: nadie).
 var holder_peer: int = 0
+## Mientras llega la orden de entrega, la pieza aún no ha salido de la mochila.
+var to_hand := false
 ## Su estado tal como se replica ([method ItemState.to_dict]): lo cambia el
 ## anfitrión con [method set_values] y lo recibe quien llega tarde.
 var synced_state: Dictionary = {}:
@@ -76,6 +78,7 @@ var synced_state: Dictionary = {}:
 			_load_values(value)
 
 var _body: RigidBody3D
+var _lift := 0.
 var _visual: Node3D
 ## La caja que envuelve sus mallas, en sus propios ejes.
 var _bounds: AABB = AABB()
@@ -97,6 +100,8 @@ var _recent: Array[Vector4] = []
 func _ready() -> void:
 	_body = get_parent() as RigidBody3D
 	_visual = _body.get_node_or_null(^"Visual") as Node3D
+	if to_hand and _visual != null:
+		_visual.hide()
 	_bounds = GripModifier.bounds_of(_body)
 	_cast_shape = BoxShape3D.new()
 	_cast_shape.size = (_bounds.size - Vector3.ONE * CAST_INSET * 2.0).max(Vector3.ONE * 0.01)
@@ -192,10 +197,12 @@ func give_to(peer: int) -> void:
 	var player: Player = Player.find(get_tree(), peer)
 	if player != null and player.held_item() == null:
 		# Aparece en sus manos (no viene volando desde donde estuviera).
+		_set_holder.rpc(peer)
 		_body.global_transform = player.hold_transform(state.data.weight, _bounds)
 		_body.linear_velocity = Vector3.ZERO
 		_body.angular_velocity = Vector3.ZERO
-		_set_holder.rpc(peer)
+	elif to_hand:
+		_set_holder.rpc(0)
 
 
 ## Quien lo lleva lo lanza con [param velocity] (F3-07). Decide el anfitrión: que lo
@@ -234,6 +241,10 @@ func _set_holder(peer: int) -> void:
 	if previous != null:
 		previous.set_held_item(null)
 		_body.remove_collision_exception_with(previous)
+	_lift = .19 if to_hand and peer != 0 else 0.
+	if to_hand and _visual != null:
+		_visual.show()
+	to_hand = false
 	holder_peer = peer
 	_stuck_time = 0.0
 	_has_last = false
@@ -349,8 +360,15 @@ func _process(delta: float) -> void:
 	var stuck: float = smoothstep(SHOWN_NEAR + slack, SHOWN_FAR + slack, gap)
 	_in_hands = stuck < IN_HANDS
 	# Trabajando, se dibuja sobre lo que se trabaja (la física sigue en las manos).
-	var pose: Transform3D = player.work_pose(self) if player.working else target
+	var pose: Transform3D = (
+		player.work_pose(self)
+		if player.carry_pose != null and player.carry_pose.blend > 0.
+		else target
+	)
 	var shown: Transform3D = pose.interpolate_with(_body.global_transform, stuck)
+	if _lift > 0.:
+		shown.origin -= player.arms().global_basis.y * (.32 * smoothstep(0., .19, _lift))
+		_lift = maxf(0., _lift - delta)
 	_visual.transform = _body.global_transform.affine_inverse() * shown
 
 

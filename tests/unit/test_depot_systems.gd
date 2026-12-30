@@ -187,3 +187,28 @@ func _item(level: Node, item_id: StringName) -> Carryable:
 func _frames(count: int) -> void:
 	for _i in count:
 		await get_tree().physics_frame
+
+
+func test_el_aislamiento_se_amortiza_antes_de_agotar_los_recados() -> void:
+	GameState.reset_for_new_game("Marta")
+	for order: Dictionary in Dispatches.ORDERS:
+		Dispatches.receipt(order)
+	var savings := GameState.rubles
+	var cost := int(Improvements.CATALOG[7][2])
+	assert_true(GameState.try_spend(cost))
+	GameState.flags["mejora_7"] = true
+	for day in 11:
+		assert_true(GameState.try_spend(DepotStation.SOUP_PRICE))
+		GameState.eat(ItemState.load_data("sopa").nutrition)
+		GameState.end_day()
+		var bill := GameState.debt
+		assert_true(GameState.try_spend(bill))
+		GameState.pay_tax(bill)
+		assert_eq(GameState.hungry_days, 0)
+		assert_false(GameState.is_sealed())
+		var basic := savings - (day + 1) * (GameState.TAX_PER_DAY + DepotStation.SOUP_PRICE)
+		if day < 10:
+			assert_true(GameState.rubles < basic)
+		else:
+			assert_eq(GameState.rubles, basic)
+			assert_true(GameState.rubles > 0)

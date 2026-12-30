@@ -17,6 +17,8 @@ const OPEN_SECONDS: float = 1.5
 const BELT_SECONDS: float = 0.35
 
 var player: Player
+## Sólo local. Al abrir la mochila se termina de tensar la última correa usada.
+var last_fastened := -1
 ## Ocupado arrodillado (guardando o abriendo): de 0 a 1 lo que lleva; negativo, nada.
 var busy: float = -1.0
 
@@ -60,14 +62,28 @@ func is_busy() -> bool:
 func store_held() -> void:
 	if player.held_item() == null or is_busy():
 		return
-	after_kneeling(STORE_SECONDS, func() -> void: request_store.rpc_id(Carryable.HOST_PEER))
+	var held := player.held_item()
+	var hook := Backpack.hook_for(held.state.data.id)
+	if hook >= 0 and contents().mounted(hook) >= 0:
+		Soundscape.sound(get_tree(), player.global_position + Vector3.UP, 3., &"chapa")
+		return
+	var uid := held.state.uid
+	var save_item := func() -> void:
+		if not is_instance_valid(held) or player.held_item() != held:
+			return
+		if hook >= 0:
+			last_fastened = uid
+		request_store.rpc_id(Carryable.HOST_PEER)
+	after_kneeling(STORE_SECONDS, save_item)
 
 
 ## Saca lo que hay en la casilla [param index] de la mochila a las manos.
 func take(index: int) -> void:
 	if player.held_item() != null:
 		return
-	request_take.rpc_id(Carryable.HOST_PEER, index)
+	var bag := contents()
+	if index >= 0 and index < bag.entries.size():
+		request_take.rpc_id(Carryable.HOST_PEER, index, hash(bag.entries[index]))
 
 
 ## La tecla de un hueco del cinturón: si las manos están vacías, saca lo que hay;
@@ -87,7 +103,9 @@ func belt_key(slot: int) -> void:
 
 ## Mueve dentro de la mochila lo de [param index] a [param cell] (girado o no).
 func arrange(index: int, cell: Vector2i, rotated: bool) -> void:
-	request_move.rpc_id(Carryable.HOST_PEER, index, cell, rotated)
+	var current := contents()
+	if index >= 0 and index < current.entries.size():
+		request_move.rpc_id(Carryable.HOST_PEER, index, cell, rotated, hash(current.entries[index]))
 
 
 ## Hace [param then] tras arrodillarse [param seconds] (en el depósito, enseguida).
@@ -117,10 +135,23 @@ func request_store() -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func request_take(index: int) -> void:
+func request_take(index: int, expected: int) -> void:
 	if not _from_owner() or player.held_item() != null:
 		return
 	var pack: Backpack = contents()
+	if (
+		player.condition.dead
+		or index < 0
+		or index >= pack.entries.size()
+		or hash(pack.entries[index]) != expected
+	):
+		return
+	if (
+		pack.hook_at(index) == Backpack.Hook.MASK
+		and player.surface_rules
+		and Exposure.state(player.slot).on
+	):
+		return
 	var state: ItemState = pack.take(index)
 	if state == null:
 		return
@@ -157,10 +188,13 @@ func request_belt_take(slot: int) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func request_move(index: int, cell: Vector2i, rotated: bool) -> void:
-	if not _from_owner():
+func request_move(index: int, cell: Vector2i, rotated: bool, previous: int) -> void:
+	if not _from_owner() or player.condition.dead:
 		return
 	var pack: Backpack = contents()
+	# Un consumo automático puede haber desplazado el resto mientras viajaba la petición.
+	if index < 0 or index >= pack.entries.size() or hash(pack.entries[index]) != previous:
+		return
 	if pack.move(index, cell, rotated):
 		GameState.set_pack(player.slot, pack)
 

@@ -165,7 +165,27 @@ static func carve_model(nav: CityNav, model: Node3D, by_id: Dictionary) -> void:
 ## En el anfitrión, la primera vez que se sube en la partida (después de recuperar lo que
 ## se dejó): el botín de los edificios de La Plaza.
 func seed_loot() -> void:
-	if world == null or items == null or bool(world.value(WORLD_ID, "sembrado", false)):
+	if world == null or items == null or not multiplayer.is_server():
+		return
+	# También en las partidas anteriores que ya saquearon La Plaza. Los recados
+	# se ponen una vez y nunca vuelven a aparecer al cambiar de escena.
+	var reserved: Dictionary = {}
+	for order: Dictionary in Dispatches.ORDERS:
+		reserved[order.site] = order.spot
+		var key: String = "recado_" + String(order.item)
+		if world.value(WORLD_ID, key, false) or Dispatches.paid(order):
+			continue
+		var site: Node3D = city.kit_models.get(order.site)
+		if site == null:
+			continue
+		var slots: Array = site.get_meta(&"kit_botin", [])
+		if slots.size() <= order.spot:
+			continue
+		var point: Vector3 = site.to_global(slots[order.spot]["punto"])
+		var pose: Transform3D = Transform3D(Basis.IDENTITY, point + Vector3.UP * 0.08)
+		if items.spawn_item(order.item, pose) != null:
+			world.set_value(WORLD_ID, key, true)
+	if bool(world.value(WORLD_ID, "sembrado", false)):
 		return
 	var game_seed: int = randi()
 	world.set_values(WORLD_ID, {"sembrado": true, "semilla": game_seed})
@@ -178,6 +198,8 @@ func seed_loot() -> void:
 		var model: Node3D = city.kit_models[id]
 		var points: Array = model.get_meta(&"kit_botin", [])
 		for index: int in points.size():
+			if index == int(reserved.get(id, -1)):
+				continue
 			var spot: Dictionary = points[index]
 			rng.seed = hash("%s:%d:%d" % [id, index, game_seed])
 			var item: String = roll_loot(String(spot["tipo"]), rng)

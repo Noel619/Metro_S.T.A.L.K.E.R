@@ -227,16 +227,29 @@ func _pick_up(
 	var center: Vector3 = body.global_transform * item.bounds().get_center()
 	var spot: Vector3 = stand if stand != Vector3.INF else Vector3(center.x, 0.03, center.z + 1.1)
 	me.position = spot
-	me.rotation.y = atan2(spot.x - center.x, spot.z - center.z)
-	await _frames(2)
-	_aim(me, center)
-	if not await _until(func() -> bool: return me.focused() != null, "no tiene delante %s" % what):
+	# La posición se replica antes de pedir el objeto al anfitrión.
+	# Seguir el cuerpo mientras cae sobre el mostrador, no el punto de aparición.
+	await _frames(7)
+	var aimed := false
+	for frame in 90:
+		if not is_instance_valid(body) or not is_instance_valid(me):
+			break
+		center = body.global_transform * item.bounds().get_center()
+		me.rotation.y = atan2(me.position.x - center.x, me.position.z - center.z)
+		_aim(me, center)
+		await physics_frame
+		if me.focused() != null and me.focused().get_parent() == body:
+			aimed = true
+			break
+	if not aimed:
+		_finish(false, "no tiene delante %s" % what)
 		return false
 	me.interact()
 	if not wait_held:
 		return true
 	return await _until(
-		func() -> bool: return me.held_item() == item, "el anfitrión no le da %s" % what
+		func() -> bool: return is_instance_valid(me) and me.held_item() == item,
+		"el anfitrión no le da %s" % what
 	)
 
 

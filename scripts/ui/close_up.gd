@@ -24,13 +24,14 @@ var _opened_at: int = 0
 
 
 ## Abre [param papers] de cerca (uno o varios: se pasan con la rueda o A/D).
-static func open(tree: SceneTree, papers: Array) -> CloseUp:
+static func open(tree: SceneTree, papers: Array, first: int = 0) -> CloseUp:
 	if active != null and is_instance_valid(active):
 		active.close()
 	var view: CloseUp = CloseUp.new()
 	for paper: Variant in papers:
 		if paper is Dictionary:
 			view._pages.append(paper)
+	view._page = clampi(first, 0, maxi(0, view._pages.size() - 1))
 	tree.root.add_child(view)
 	return view
 
@@ -44,7 +45,7 @@ func _ready() -> void:
 	active = self
 	_opened_at = Time.get_ticks_msec()
 	var shade: ColorRect = ColorRect.new()
-	shade.color = Color(0.06, 0.05, 0.05, 0.72)
+	shade.color = Color(0.06, 0.05, 0.05, 0.44)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -71,6 +72,14 @@ func _exit_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Lo que se pulsa justo al abrir es lo que lo ha abierto.
+	if (
+		event.is_action_pressed(&"dispatches")
+		and not _pages.is_empty()
+		and _pages[_page].get("recado", false)
+	):
+		close()
+		get_viewport().set_input_as_handled()
+		return
 	if Time.get_ticks_msec() - _opened_at < 150:
 		return
 	var button: InputEventMouseButton = event as InputEventMouseButton
@@ -111,6 +120,7 @@ func _turn(step: int) -> void:
 
 
 func _show_page() -> void:
+	Soundscape.page(get_tree())
 	for child: Node in _holder.get_children():
 		child.queue_free()
 	if _pages.is_empty():
@@ -122,8 +132,8 @@ func _show_page() -> void:
 	var fit: float = minf(screen.x * FILL / natural.x, screen.y * FILL / natural.y)
 	var sheet: Control = Control.new()
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sheet.scale = Vector2.ONE * fit
-	sheet.position = (screen - natural * fit) / 2.0
+	sheet.scale = Vector2.ONE * fit * Settings.paper_scale
+	sheet.position = (screen - natural) / 2.0
 	sheet.rotation_degrees = float(paper.get("giro", -1.2))
 	sheet.pivot_offset = natural / 2.0
 	_holder.add_child(sheet)
@@ -145,8 +155,12 @@ func _show_page() -> void:
 			int(values.get("size", 26)),
 			Color(str(values.get("color", "#2b2622")))
 		)
+		if Settings.clean_text and str(values.get("font", "")).begins_with("manuscrita"):
+			var width := label.get_minimum_size().x
+			label.add_theme_font_override("font", UiFonts.get_font(&"texto_negrita"))
+			label.scale.x = minf(1, width / maxf(1, label.get_minimum_size().x))
 		label.position = Vector2(float(values.get("x", 0)), float(values.get("y", 0)))
-		label.rotation_degrees = float(values.get("rot", 0))
+		label.rotation_degrees = 0.0 if Settings.clean_text else float(values.get("rot", 0))
 		sheet.add_child(label)
 	for strike: Variant in paper.get("tachados", []):
 		if strike is Array and (strike as Array).size() == 4:
@@ -161,5 +175,8 @@ func _show_page() -> void:
 		var hint: Label = UiFonts.make_label(
 			"%d / %d" % [_page + 1, _pages.size()], &"manuscrita", 30, Color("#e8dcc4")
 		)
-		hint.position = Vector2(screen.x / 2.0 - 30.0, screen.y - 56.0)
+		preload("res://scripts/ui/ink.gd").text(hint, &"manuscrita_negrita", 32)
+		hint.position = Vector2(
+			(screen.x - hint.get_combined_minimum_size().x) * 0.5, screen.y - 68.0
+		)
 		_holder.add_child(hint)
