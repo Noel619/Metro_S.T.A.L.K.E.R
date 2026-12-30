@@ -129,6 +129,8 @@ var _kit_volumes: Array[GeometryInstance3D] = []
 func build(city_plan: CityPlan) -> void:
 	var started: int = Time.get_ticks_msec()
 	plan = city_plan
+	if kit_buildings:
+		PlazaBlock.clear_foundations(plan)
 	_builder = CityBuildings.new(plan)
 	_terrain = CityTerrain.new(plan)
 	_props = CityProps.new(plan)
@@ -147,7 +149,15 @@ func build(city_plan: CityPlan) -> void:
 	_river = CityRiver.new(plan)
 	_river.build()
 	stats["rio"] = _river.stats
-	_kit = CityKit.new(plan) if kit_buildings else null
+	if kit_buildings:
+		var tunnel: Node3D = Node3D.new()
+		tunnel.name = "PasoSubterraneo"
+		add_child(tunnel)
+		var passage: PlazaPassage = PlazaPassage.new(tunnel)
+		passage.prepare(plan)
+		passage.excavate(_transit, plan)
+		passage.build()
+		_kit = CityKit.new(plan, passage.cuts)
 	_kit_volumes.clear()
 	_terrain.holes = _transit.touched
 	if _kit != null:
@@ -210,7 +220,12 @@ func _build_sector(
 	# nodos detallados la tomen como padre de visibilidad.
 	var far: MeshBuffer = _terrain.sector_mesh(sector, FAR_STEP, 8.0)
 	var occluders: MeshBuffer = MeshBuffer.new()
-	occluders.append(far, Vector3.DOWN * 2.0)
+	# El oclusor grueso del terreno atravesaría las escaleras y el paso.
+	var cut_ground: bool = (
+		_kit != null and _kit.excavations.any(func(cut: Rect2) -> bool: return rect.intersects(cut))
+	)
+	if not cut_ground:
+		occluders.append(far, Vector3.DOWN * 2.0)
 	var built: Array[Array] = []
 	for building: Dictionary in buildings:
 		var anchor: Vector2 = Vector2(building["centro"][0], building["centro"][1])
@@ -239,8 +254,12 @@ func _build_sector(
 	var heights: PackedFloat32Array = _terrain.sector_heights(sector, NEAR_STEP)
 	var ground: CollisionShape3D = CollisionShape3D.new()
 	ground.name = "Relieve"
-	ground.shape = _terrain.heightmap_shape(NEAR_STEP, _carved(sector, heights))
-	ground.scale = Vector3(NEAR_STEP, 1.0, NEAR_STEP)
+	var carved: PackedFloat32Array = _carved(sector, heights)
+	if cut_ground:
+		ground.shape = _terrain.excavated_shape(rect, NEAR_STEP, carved, _kit.excavations)
+	else:
+		ground.shape = _terrain.heightmap_shape(NEAR_STEP, carved)
+		ground.scale = Vector3(NEAR_STEP, 1.0, NEAR_STEP)
 	body.add_child(ground)
 	var near_terrain: MeshBuffer = _terrain.grid_mesh(rect, NEAR_STEP, heights, center, 3.0)
 	_add_mesh(node, "Terreno", near_terrain, _materials["suelo"], NodePath("../Lejos"))
@@ -335,6 +354,8 @@ func _add_kit_building(
 	var bounds: AABB = switch.mesh.get_aabb()
 	for piece: Node in model.find_children("*", "GeometryInstance3D", true, false):
 		var geometry: GeometryInstance3D = piece
+		if geometry is Label3D:
+			continue
 		if shade == null or geometry.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			geometry.visibility_parent = geometry.get_path_to(switch)
 			continue
@@ -492,7 +513,11 @@ func _blocks_view(building: Dictionary) -> bool:
 	# Los modelos del kit que dejan ver dentro (los singulares, en los que se entra) o que se
 	# han hundido a su manera no tapan como su volumen.
 	if _kit != null and _kit.supports(building):
-		if KitSingular.MODELS.has(building["id"]) or int(building["dano"]) >= 3:
+		if (
+			KitSingular.MODELS.has(building["id"])
+			or building["id"] in PlazaBlock.BLOCKS
+			or int(building["dano"]) >= 3
+		):
 			return false
 	return _builder.standing_height(building) >= OCCLUDER_MIN_HEIGHT
 

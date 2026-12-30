@@ -585,3 +585,89 @@ func _ray_down(point: Vector2, exclude: Array[RID]) -> Dictionary:
 	)
 	query.exclude = exclude
 	return space.intersect_ray(query)
+
+
+func test_plaza_stairs_connect_the_cellars_to_the_roofs() -> void:
+	for id: String in PlazaBlock.BLOCKS:
+		var model: Node3D = _city.kit_models[id]
+		var frame: Transform3D = model.global_transform * model.get_meta(&"escalera")
+		var count: int = int(_city.buildings_by_id[id]["pisos"])
+		var y: float = PlazaBlock.CELLAR
+		for level: int in count + 1:
+			var top: float = (
+				PlazaBlock.STREET
+				if level == 0
+				else PlazaBlock.FIRST + (level - 1) * PlazaBlock.STOREY
+			)
+			_check_walk(
+				frame * Vector3(-4.45, y, 0),
+				frame * Vector3(4.45, top, 0),
+				"%s planta %d" % [id, level]
+			)
+			y = top
+		var doors: Array = model.get_meta(&"entradas")
+		assert_eq(doors.size(), 2, id)
+		for entrance: Transform3D in doors:
+			var world: Transform3D = model.global_transform * entrance
+			_check_walk(
+				world * Vector3(0, 0.08, 2.25),
+				world * Vector3(0, PlazaBlock.STREET, -1.35),
+				id + " acceso"
+			)
+		var spots: Array = model.get_meta(&"kit_botin", [])
+		for spot: Dictionary in spots:
+			var point: Vector3 = model.global_transform * (spot["punto"] as Vector3)
+			var support: Dictionary = _city.get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(
+					point + Vector3.UP * 0.07, point - Vector3.UP * 0.08, 1
+				)
+			)
+			assert_false(support.is_empty(), "%s sin apoyo en %s" % [id, point])
+
+
+func test_all_underpass_arms_join_the_square() -> void:
+	var mouths: Array = _city.get_node("PasoSubterraneo").get_meta(&"bocas")
+	assert_eq(mouths.size(), 4)
+	for i: int in mouths.size():
+		var frame: Transform3D = mouths[i]
+		var top: Vector3 = frame * Vector3(-0.5, 0.12, 0)
+		var foot: Vector3 = frame * Vector3(11, PlazaPassage.FLOOR_Y, 0)
+		var bend: Vector3 = frame * Vector3(14, PlazaPassage.FLOOR_Y, 0)
+		var end: Vector3 = CityPlan.to_world(
+			PlazaPassage.CENTER + PlazaPassage.ENDS[i], PlazaPassage.FLOOR_Y
+		)
+		_check_walk(top, foot, "bajada %d" % i)
+		_check_walk(foot, top, "subida %d" % i, 0.34)
+		_check_walk(foot, bend, "rellano %d" % i)
+		_check_walk(bend, end, "paso %d" % i)
+		_check_walk(end, end + frame.basis.x * 2.0, "cruce %d" % i)
+
+
+## Recorre de verdad cada tramo con una cápsula de pie. move_and_collide no requiere
+## esperar un fotograma por paso. La gravedad se aplica por separado para seguir la rampa.
+func _check_walk(start: Vector3, target: Vector3, label: String, tolerance: float = 0.14) -> void:
+	var walker: CharacterBody3D = CharacterBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.7
+	shape.shape = capsule
+	shape.position.y = 0.85
+	walker.add_child(shape)
+	_city.add_child(walker)
+	walker.global_position = start + Vector3.UP * 0.08
+	var horizontal: Vector3 = (target - start) * Vector3(1, 0, 1)
+	var direction: Vector3 = horizontal.normalized()
+	for step: int in ceili(horizontal.length() / 0.12) + 4:
+		if (target - walker.global_position).dot(direction) < 0.075:
+			break
+		var hit: KinematicCollision3D = walker.move_and_collide(direction * 0.18)
+		if hit != null:
+			walker.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+		if walker.move_and_collide(Vector3.DOWN * 0.45) == null:
+			break
+	assert_true(
+		walker.global_position.distance_to(target) < tolerance,
+		"%s: %s, destino %s" % [label, walker.global_position, target]
+	)
+	walker.free()

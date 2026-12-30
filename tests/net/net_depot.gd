@@ -227,10 +227,19 @@ func _pick_up(
 	var center: Vector3 = body.global_transform * item.bounds().get_center()
 	var spot: Vector3 = stand if stand != Vector3.INF else Vector3(center.x, 0.03, center.z + 1.1)
 	me.position = spot
-	me.rotation.y = atan2(spot.x - center.x, spot.z - center.z)
-	await _frames(2)
+	me.velocity = Vector3.ZERO
+	# El salto al banco debe llegar al anfitrión antes que la petición de
+	# recoger la lata. Dos pasos de física pueden compartir un envío de red.
+	if wait_held:
+		await create_timer(0.35).timeout
+	else:
+		await _frames(2)
+	center = body.global_transform * item.bounds().get_center()
+	me.rotation.y = atan2(me.position.x - center.x, me.position.z - center.z)
 	_aim(me, center)
-	if not await _until(func() -> bool: return me.focused() != null, "no tiene delante %s" % what):
+	var target: Node = body.get_node("Interactable")
+	var focused: Callable = func() -> bool: return me.focused() == target
+	if not await _until(focused, "no tiene delante %s" % what):
 		return false
 	me.interact()
 	if not wait_held:

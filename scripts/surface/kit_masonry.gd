@@ -97,6 +97,7 @@ const STYLES: Dictionary = {
 	},
 }
 
+var _inside: PlazaBlock
 var _storey: float
 var _worker: bool
 var _outline: PackedVector2Array
@@ -115,13 +116,20 @@ var _style: Dictionary = {}
 func build(parent: Node3D) -> void:
 	_style = STYLES.get(kind, {})
 	_setup()
+	if spec.get("transitable", false):
+		_inside = PlazaBlock.new(parent)
 	_damage_chunks()
 	_plan_edges()
+	if _inside != null:
+		_inside.prepare(spec, _outline, _edges)
 	for edge: Dictionary in _edges:
 		_facade(edge)
 	_corners_pieces()
-	_cuts()
-	_roofs(parent)
+	if _inside != null:
+		_inside.build()
+	else:
+		_cuts()
+		_roofs(parent)
 
 
 # --------------------------------------------------------------------------
@@ -172,7 +180,7 @@ func _merge_short(points: PackedVector2Array, shortest: float) -> PackedVector2A
 func _damage_chunks() -> void:
 	var length: float = _span.y - _span.x
 	_chunks = [[_span.x - 1.0, _span.y + 1.0, floors, false]]
-	if damage < 2:
+	if damage < 2 or _inside != null:
 		return
 	var blast_side: float = _bomb.dot(_axis)
 	if damage == 2:
@@ -318,6 +326,10 @@ func _facade(edge: Dictionary) -> void:
 		var chunk: Array = _chunk_at(middle - edge["outward"] * 0.6)
 		var kept: int = chunk[2]
 		var program: String = edge["ground"][bay]
+		if _inside != null:
+			_inside.facade(_frame(face, 0), program)
+			if program in ["portal", "arco", "escalera"]:
+				program = "ventana"
 		if program == "escalera":
 			_back_stairs(face, kept, bool(chunk[3]), edge)
 			continue
@@ -335,6 +347,8 @@ func _facade(edge: Dictionary) -> void:
 func _ground_cell(face: Dictionary, program: String, edge: Dictionary) -> Color:
 	var role: String = edge["role"]
 	var base: Transform3D = _frame(_ground_face(face), 0.0)
+	if program in ["entrada", "servicio"]:
+		return Color(_wear, 0, 0, 0)
 	if role == "calle":
 		assembly.put(_p("imposta"), _frame(face, PLINTH + _storey), _tint)
 	if role != "calle":
@@ -360,7 +374,8 @@ func _ground_cell(face: Dictionary, program: String, edge: Dictionary) -> Color:
 				data = Color(_wear, 0.9, 1.6, 3.55)
 			assembly.put(_p("bajo_escaparate"), base, tone, data)
 			assembly.put("escaparate_" + state, base)
-			assembly.put("tienda_interior", base)
+			if _inside == null:
+				assembly.put("tienda_interior", base)
 			return Color(_wear, 0.75, 1.6, 3.55 - PLINTH) if burnt else Color(_wear, 0.0, 0.0, 0.0)
 		"ventana":
 			var burnt: bool = _burnt(0)
@@ -368,7 +383,8 @@ func _ground_cell(face: Dictionary, program: String, edge: Dictionary) -> Color:
 			var data: Color = Color(_wear, 0.9, 1.6, 3.45) if burnt else Color(_wear, 0.0, 0.0, 0.0)
 			assembly.put(_p("bajo_ventana"), base, tone, data)
 			assembly.put("ventana_baja_" + _short_state(state), base)
-			assembly.put(_room(burnt), _frame(face, PLINTH))
+			if _inside == null:
+				assembly.put(_room(burnt), _frame(face, PLINTH))
 			return Color(_wear, 0.75, 1.6, 3.45 - PLINTH) if burnt else Color(_wear, 0.0, 0.0, 0.0)
 		_:
 			assembly.put(_p("bajo_ciego"), base, tone, Color(_wear, 0.0, 0.0, 0.0))
@@ -424,7 +440,8 @@ func _window_cell(face: Dictionary, f: int, below: Color, piece: String, edge: D
 			assembly.put("ventana_patio_" + _short_state(state), placement)
 		_:
 			assembly.put("ventana_alta_" + state, placement)
-	assembly.put(_room(burnt), placement)
+	if _inside == null:
+		assembly.put(_room(burnt), placement)
 	return Color(_wear, 0.75, source.x, source.y) if burnt else Color(_wear, 0.0, 0.0, 0.0)
 
 

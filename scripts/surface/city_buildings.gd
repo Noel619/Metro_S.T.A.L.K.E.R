@@ -93,6 +93,10 @@ func pieces(building: Dictionary) -> Array[Dictionary]:
 	var keeps_height: bool = (
 		kind in KEEP_HEIGHT or CityPlan.is_landmark(building) or info["grupo"] == "menor"
 	)
+	# La silueta lejana y la sombra deben conservar todas las plantas transitables.
+	if building["id"] in PlazaBlock.BLOCKS:
+		var terrace: float = PlazaBlock.FIRST + (int(building["pisos"]) - 1) * PlazaBlock.STOREY
+		return [_piece(outline, terrace + 1.0, "flat", building)]
 	if building["id"] in SPLIT_BY_BLAST:
 		return _split_by_blast(outline, height)
 	if keeps_height:

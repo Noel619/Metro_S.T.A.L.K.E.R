@@ -19,6 +19,9 @@ enum Mode { SOLO, HOST, CLIENT }
 const DEFAULT_PORT: int = 24680
 const MAX_PLAYERS: int = 4
 
+## ENet mide tiempo real aunque el hilo principal esté construyendo la ciudad.
+const CITY_LOAD_MS: int = 240000
+
 var mode: Mode = Mode.SOLO
 
 
@@ -97,3 +100,17 @@ func _on_connection_failed() -> void:
 func _on_server_disconnected() -> void:
 	start_solo()
 	ended.emit()
+
+
+## Durante la carga síncrona los equipos no pueden contestar los pings. Recuperar
+## los plazos normales de ENet en cuanto LevelSync confirme la llegada.
+func loading_city(active: bool) -> void:
+	var connection: ENetMultiplayerPeer = multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if connection == null:
+		return
+	for id: int in multiplayer.get_peers():
+		if not multiplayer.is_server() and id != 1:
+			continue
+		var peer: ENetPacketPeer = connection.get_peer(id)
+		if peer != null:
+			peer.set_timeout(0, CITY_LOAD_MS if active else 0, CITY_LOAD_MS if active else 0)

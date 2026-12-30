@@ -304,3 +304,13 @@ La receta de los personajes daba un archivo distinto en cada ejecución (siempre
 
 El río era el relieve plano a -6 m pintado de hielo. Ahora el relieve del río es su lecho (hasta 3,5 m bajo el hielo en el centro) y encima van, como mallas propias de la maqueta (`CityRiver`, desde `rio.json`), el agua abierta y las placas de hielo: el de orilla, el fino y los témpanos, cada uno con su grosor y su colisión. El hielo sigue a -6 m, así que lo que se pisaba se sigue pisando igual; el agua, 18 cm más abajo, no tiene colisión. Se abre el agua donde el plano ya decía que el hielo era fino (la central, los desagües, el puente hundido, la autovía) y en un canal a lo largo de la corriente, nunca en los cruces a pie, para que el río siga siendo el que cuentan el README y CIUDAD.md. El agua es opaca: lo poco hondo y el aguanieve los da el color de cada vértice (cuánto hay junto al hielo), no la profundidad que se ve a través, y así la tinta la perfila como al resto. Lo que se apoya en el río (los barcos, la vista de una cámara) toma la altura del hielo o del agua, no la del relieve.
 
+
+## D-072 · Nueve bloques de La Plaza y el paso del Trabajo
+
+Esta ampliación de F3-14 y F3-16 sustituye el aplazamiento de D-067 para estos sitios. En los bloques de PlazaBlock, KitMasonry conserva las carpinterías, el desgaste y el hollín. Se mantienen todas las plantas y la azotea plana en lugar del corte del extremo dañado. Los forjados siguen la huella del plano, incluso en las Casas Curvas. Las escaleras dejan un hueco real en cada suelo y se pisan como rampas. El resto de las viviendas sigue con la fachada de serie.
+
+PlazaPassage toma los extremos de las dos líneas del subsuelo y ajusta sus cuatro accesos a la rejilla de dos metros. Se recortan la malla y la colisión de la calle. En los sectores afectados, el relieve se triangula sin las celdas de las escaleras. Así se puede bajar sin que las paredes inclinadas de un terreno hundido corten el paso.
+
+## D-073 · Botín finito por edificio
+
+El anfitrión guarda la semilla y los identificadores de los sitios ya repartidos en la sección «botin» del mundo de superficie. WorldItems sigue guardando los objetos concretos con su estado y posición. Vaciar o abandonar un sitio nunca reinicia la tirada. El cupo cuenta el edificio completo, incluidas todas las viviendas y los hallazgos característicos. En una partida con la antigua marca «sembrado» se consideran repartidos todos los edificios menores de La Plaza. Solo se añaden los lugares nuevos.

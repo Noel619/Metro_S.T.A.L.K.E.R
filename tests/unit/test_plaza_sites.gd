@@ -53,6 +53,28 @@ func test_the_plaza_has_doors_loot_and_signs() -> void:
 	assert_eq(father.size(), 1, "la flecha de tu padre")
 	assert_true(_surface.sites.get_node_or_null("Huesos") != null, "los huesos de la Jauría")
 	assert_true(_surface.sites.ladders.size() >= 1, "la escalera del palomar")
+	var locks: Dictionary = {
+		"PLZ-01_patio": SurfaceDoor.LOCK,
+		"PLZ-05_patio": SurfaceDoor.CHAIN,
+		"PLZ-05_almacen": SurfaceDoor.STUCK,
+		"PLZ-07_camara": SurfaceDoor.LOCK
+	}
+	for id: String in locks:
+		var model: Node3D = _surface.city.kit_models[id.get_slice("_", 0)]
+		var door: SurfaceDoor = model.get_node(id) as SurfaceDoor
+		assert_eq(door.lock(), locks[id], id)
+		assert_false(door.is_open(), id)
+	var post: Node3D = _surface.city.kit_models["PLZ-01"]
+	var glass: Node3D = post.get_node("Cristales")
+	var space: PhysicsDirectSpaceState3D = _surface.get_world_3d().direct_space_state
+	var hit: Dictionary = Ground.below(space, glass.global_position, 0.2)
+	assert_eq(Ground.material_of(space, hit), &"cristales", "Correos delata los pasos")
+	var parcel: int = 0
+	for item: Carryable in _surface.items.items():
+		if item.state.data.id == &"paquete_correos":
+			parcel += 1
+			assert_true(item.body().global_position.distance_to(post.global_position) < 14.0)
+	assert_eq(parcel, 1, "un paquete en la oficina")
 
 
 func test_up_the_service_ladder_to_the_lookout() -> void:

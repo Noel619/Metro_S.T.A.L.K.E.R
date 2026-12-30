@@ -156,7 +156,13 @@ func clear() -> void:
 func save_state() -> Dictionary:
 	var saved: Array = []
 	for item: Carryable in items():
-		if item.is_queued_for_deletion() or item.get_parent().is_queued_for_deletion():
+		# Al viajar, el contenedor se encola para borrado y se guarda en el mismo
+		# fotograma. Ni el componente ni su cuerpo están encolados directamente.
+		if (
+			item.get_parent().get_parent().is_queued_for_deletion()
+			or item.is_queued_for_deletion()
+			or item.get_parent().is_queued_for_deletion()
+		):
 			continue
 		var where: Transform3D = (item.get_parent() as Node3D).global_transform
 		saved.append({"state": item.state.to_dict(), "where": _transform_to_array(where)})

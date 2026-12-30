@@ -166,6 +166,10 @@ func _guest_surface() -> void:
 	if not await _until(company, "no ve a su compañero y a los seis perros"):
 		return
 	print("[client] arriba, con su compañero y los %d perros de la Jauría" % DOGS)
+	# La puerta la monta cada equipo. El paquete llega del anfitrión una sola vez.
+	if not await _until(_plaza_ready, "faltan los interiores o se duplicó el paquete de Correos"):
+		return
+	print("[client] la cámara del Banco, las cuatro bocas y un paquete de Correos")
 	if not await _open_kiosk(me):
 		return
 	if not await _take_loot(me):
@@ -260,7 +264,12 @@ func _take_loot(me: Node) -> bool:
 	_face(me, look_at)
 	await _frames(4)
 	_aim(me, look_at)
-	if not await _until(func() -> bool: return me.focused() != null, "no tiene delante el botín"):
+	# Con carga, varios pasos de física caben en el mismo envío de red. Dejar
+	# que el anfitrión reciba el salto al quiosco antes de comprobar el alcance.
+	for _frame in 3:
+		await process_frame
+	var focused: Callable = func() -> bool: return me.focused() == body.get_node("Interactable")
+	if not await _until(focused, "no tiene delante el botín"):
 		return false
 	me.interact()
 	var held: Callable = func() -> bool: return me.held_item() == loot
@@ -358,3 +367,17 @@ func _finish(ok: bool, message: String) -> void:
 	_finished = true
 	print("[%s] %s: %s (%.0f s)" % [_role, "OK" if ok else "FALLO", message, _elapsed])
 	quit(0 if ok else 1)
+
+
+func _plaza_ready() -> bool:
+	var passage: Node = _level.city.get_node_or_null("PasoSubterraneo")
+	if passage == null or passage.get_meta(&"bocas", []).size() != 4:
+		return false
+	var bank: Node = _level.city.kit_models.get("PLZ-07")
+	if bank == null or not bank.has_node("PLZ-07_camara"):
+		return false
+	var packages: int = 0
+	for item: Node in _level.items.items():
+		if item.state.data.id == &"paquete_correos":
+			packages += 1
+	return packages == 1

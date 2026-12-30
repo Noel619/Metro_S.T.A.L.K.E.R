@@ -212,7 +212,7 @@ Nadie decide nada a partir de lo que no ha percibido. Cada agente tiene **sentid
 
 - **Modelo** (`tools/blender/recipes/perros.py`): malla con esqueleto (columna, cuello, cabeza, mandíbula, cola, cuatro patas) y variantes de pelaje, calvas y bultos.
 - **Animación propia, por código**: ciclos de paso, trote y galope "a saltos" (la pose cambia 12 veces por segundo, como el dibujo animado), con las patas apoyadas en el suelo, la cabeza siguiendo lo que percibe, y las poses de olfatear, vigilar, echarse, comer, morder y aullar.
-- **Moverse por la ciudad**: una rejilla de navegación de 1 m sobre el plano (los edificios, los vehículos, las vallas y los escombros son obstáculo), con capas para el paso subterráneo y los interiores que se recorren, unidas por las escaleras; las puertas cerradas cortan el paso.
+- **Moverse por la ciudad**: una rejilla de navegación de 1 m sobre el plano (los edificios, los vehículos, las vallas y los escombros son obstáculo), con pasos en las puertas abiertas de la planta baja. La rejilla de la Jauría sigue siendo de una sola altura.
 - **Tres escenarios de prueba**: "corres y te persiguen", "con el viento de cara pasas a 40 m sin que te huelan" y "el cebo los entretiene y pasas".
 
 ## 8. El miedo y las heridas (F3-11, F3-12)
@@ -226,7 +226,7 @@ Nadie decide nada a partir de lo que no ha percibido. Cada agente tiene **sentid
 
 ### 9.1 Objetivos y rutas
 
-En la Fase 3 los sitios que se saquean son los edificios menores, que se recorren enteros (D-067); Correos, el Gastronom y el paso subterráneo quedan para cuando se puedan recorrer las casas. Lo que hay hoy:
+Puedes entrar en los edificios menores y en nueve edificios grandes. Busca los rótulos sobre las entradas. La escalera central se recorre andando. Para subir otra planta, rodea el hueco por el rellano y vuelve al inicio del tramo. Las puertas de servicio se abren desde cualquiera de los dos lados.
 
 | Objetivo | Qué hay | Cómo se entra | Rutas |
 |---|---|---|---|
@@ -235,20 +235,27 @@ En la Fase 3 los sitios que se saquean son los edificios menores, que se recorre
 | Las tiendas de la evacuación y los quioscos de la Estación (C1 a C4, Q6 a Q9) · ●● | Trapos, latas, vendas, botas, cuerda, alguna máscara o linterna | Las tiendas están abiertas (la puerta de lona enrollada); se entra agachado y dentro no se ve desde fuera | **Por la avenida**: abierta, con mucha vista y el viento de lado. **Entre el atasco**: de coche en coche, a cubierto, pero la chapa suena. **Por detrás de las casas de la avenida**. Es territorio de la Jauría: hay huesos roídos |
 | El centro de transformación (T1) y los trasteros del patio sur (P4) · ●● | Chatarra de cobre (pesa y vale), bombillas | La puerta de chapa del transformador, con cadena (cizalla) | **Por la plaza** hasta la Casa Curva Sur y por su lado. **Por el control del ejército** y la boca este. El transformador es además el refugio |
 
-El plan de cada objetivo era este (queda para cuando se recorran las casas):
+**Edificios grandes y paso subterráneo**
 
-| Objetivo | Qué hay | Rutas |
+| Destino | Dónde buscar | Acceso |
 |---|---|---|
-| Los quioscos del norte (Q1, Q2) · ● | Latas, cerillas, periódicos, tabaco | **Por la plaza**: 100 m de granito abierto; rápida y a la vista de todo. **Por el paso subterráneo**: de la boca oeste a la boca noreste, a oscuras y sin ver lo que hay tras las esquinas. **Por los soportales**: pegado a las fachadas de la Casa Curva Norte, a la sombra; más larga |
-| Correos Nº 1 · ● | Paquetes sin repartir en la sala de clasificación | **La puerta de la plaza**: cristales rotos que crujen. **Desde la boca noreste** del paso subterráneo. **Por el primer patio**: por el arco de Juventud 1, entre los trasteros y el palomar, hasta la puerta de atrás (cerrada: ganzúas) |
-| El almacén del Gastronom Nº 1 · ●● | Conservas, azúcar, sal: "el almacén de atrás no lo encontró nadie" | **Por la tienda**: forzar la puerta del almacén con la palanca (se oye en toda la plaza). **Por el patio sur**: el muelle de carga, con la persiana encadenada (cizalla). **Por el sótano**: bajando por el portal, a oscuras, hasta la trampilla del almacén |
-| La plaza de la Estación · ●● | Las tiendas de la evacuación (ropa, mantas, latas) y el equipaje del andén | **Por la avenida**: abierta, con mucha vista y el viento de lado. **Entre el atasco**: de coche en coche y de autobús en autobús; a cubierto, pero la chapa suena. **Por los portales de la avenida**: por los bajos y los patios de Avenida 14 y 16. Es territorio de la Jauría |
+| Correos Nº 1, Casa Curva Norte | Queda un paquete en el mostrador o en los estantes de clasificación | Los cristales de la entrada principal duplican el alcance de los pasos. La puerta del patio tiene cerradura. |
+| Gastronom Nº 1, Casa Curva Sur | El almacén trasero guarda comida | La puerta interior está atrancada. Usa la palanca o corta la cadena del acceso de servicio con la cizalla. |
+| Banco del Estado | En el sótano hay una cámara acorazada con un objeto de valor | Entra por el portal o fuerza la puerta trasera. Lleva ganzúas o palanca para la cámara. |
+| Paz 1, Avenida 13, 14, 15 y 16 y Hotel Estación | Habitaciones a ambos lados del pasillo, mesas, estantes del sótano y azoteas | Portal abierto y acceso de servicio con cerradura. También hay apartamentos sobre Correos y el Gastronom. |
+| Paso subterráneo | El cruce está bajo el Minero, a cinco metros de profundidad | Las cuatro escaleras llevan al oeste (metro), este (control), suroeste (avenida) y noreste (hacia Correos). Sigue las franjas de color y los letreros. Conviene llevar linterna. |
+
+**Lo que queda para mañana**
+
+Cada partida tiene una reserva finita. En La Plaza hay hasta dos objetos por edificio menor y de cuatro a seis por edificio grande, repartidos entre todas sus plantas. Si vacías un lugar, puedes marcarlo con tiza o anotarlo en el cuaderno. Dormir, volver a subir y cargar la partida conservan lo que dejaste y lo que te llevaste.
+
+Más lejos hay hasta tres objetos por edificio menor habilitado. Busca los transformadores y vestuarios de Los Bloques, los quioscos de la avenida, los cobertizos del Barrio Obrero y las tiendas de la Cruz Roja en el Hospital. Estas últimas tienen material sanitario. Las partidas anteriores conservan el saqueo de La Plaza y reciben las reservas nuevas una sola vez.
 
 ### 9.2 Sitios
 
 - **El mirador**: la azotea del peristilo del vestíbulo. En la sala, una escalera de pates de servicio sube (diez metros, apartada del muro para salvar la cornisa) hasta un ventanal alto sin cristal; por él se sale, agachado, a la azotea, y desde allí se ve la plaza entera y la avenida. En el antepecho que da a la plaza hay una argolla: con una cuerda, se baja por fuera hasta el basamento (y se sube por ella la próxima vez). Los perros no llegan.
 - **El palomar** del primer patio: su plataforma, a tres metros, por su escalera de mano.
-- **Refugio**: el centro de transformación (puerta de chapa, sin ventanas: la luz no sale). La cámara acorazada del Banco, cuando se recorran las casas.
+- **Refugio**: el centro de transformación (puerta de chapa, sin ventanas: la luz no sale). La cámara acorazada del Banco tiene una sola puerta y se puede cerrar desde dentro.
 - **Pasos obligados**: la puerta del vestíbulo y el arco del primer patio.
 - **Las señales de la Jauría**: huesos roídos donde come (la plaza de la Estación, la avenida y cerca del vestíbulo) y, en la nieve, sus huellas.
 - **La marca de tu padre**: en el muro del vestíbulo, junto a la puerta, una flecha de tiza azulada y gastada señala al noreste.
@@ -290,4 +297,4 @@ El plan de cada objetivo era este (queda para cuando se recorran las casas):
 | F3-11 Miedo | Hecho: sube con los perros a la vista o al oído, los golpes, la oscuridad y la sangre perdida; tiemblan las manos y la linterna y reacciona el dibujo |
 | F3-12 Heridas | Hechas: la mordedura, la sangre que gotea y se huele, vendarse, morir y perder la partida |
 | F3-13 Audio | Aplazado: sin sonido por ahora (D-061); el ruido existe para la IA y se ve en las ondas de tinta |
-| F3-14 La Plaza | La salida entera (la reja y la escalera del depósito, la esclusa y la compuerta del vestíbulo, y la vuelta, con el depósito como se dejó); los edificios menores enteros y por dentro (quioscos, tiendas, trasteros, palomar, transformador) con sus puertas y su botín; el mirador del vestíbulo con su escalera y su argolla; las señales de la Jauría y la marca de tu padre. Pendientes: Correos, el Gastronom, el Banco y el paso subterráneo (D-067) |
+| F3-14 La Plaza | La salida entera (la reja y la escalera del depósito, la esclusa y la compuerta del vestíbulo, y la vuelta, con el depósito como se dejó); los edificios menores enteros y por dentro (quioscos, tiendas, trasteros, palomar, transformador) con sus puertas y su botín; el mirador del vestíbulo con su escalera y su argolla; las señales de la Jauría y la marca de tu padre. Se recorren nueve bloques y el paso subterráneo de cuatro bocas (D-072) |

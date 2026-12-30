@@ -42,17 +42,22 @@ var kit: BuildingKit
 ## Los triángulos (de tres en tres, en coordenadas de plano) de los huecos del terreno.
 var holes: PackedVector2Array = PackedVector2Array()
 
+var excavations: Array[Rect2] = []
+
 var _courtyards: PackedVector2Array = PackedVector2Array()
 var _hole_boxes: Array[Rect2] = []
 
 
-func _init(city_plan: CityPlan) -> void:
+func _init(city_plan: CityPlan, mouths: Array[Rect2] = []) -> void:
+	excavations.append_array(mouths)
 	plan = city_plan
 	kit = BuildingKit.new()
 	for courtyard: Dictionary in plan.data.get("patios", []):
 		_courtyards.append(CityGeometry.centroid(CityPlan.ring(courtyard["forma"][0])))
 	for building: Dictionary in plan.data["edificios"]:
 		var id: String = building["id"]
+		if id in PlazaBlock.BLOCKS:
+			excavations.append(PlazaBlock.excavation(building))
 		if not KitSingular.MODELS.has(id):
 			continue
 		var hole: String = String(KitSingular.MODELS[id]) + KitSingular.HOLE_SUFFIX
@@ -77,6 +82,7 @@ func build(building: Dictionary) -> Node3D:
 	var spec: Dictionary = {
 		"tipo": building["tipo"],
 		"clave": building["id"],
+		"transitable": building["id"] in PlazaBlock.BLOCKS,
 		"nombre": building.get("nombre", ""),
 		"huella": CityPlan.ring(building["huella"][0]),
 		"centro": anchor,
@@ -165,6 +171,14 @@ func cut_holes(mask: PackedByteArray, cells: Vector2i, step: float) -> PackedByt
 	var result: PackedByteArray = mask.duplicate()
 	if result.size() < cells.x * cells.y * 2:
 		result.resize(cells.x * cells.y * 2)
+	for cut: Rect2 in excavations:
+		var start: Vector2i = Vector2i(cut.position / step)
+		var end: Vector2i = Vector2i(cut.end / step)
+		for y: int in range(start.y, end.y):
+			for x: int in range(start.x, end.x):
+				var cell: int = (y * cells.x + x) * 2
+				result[cell] = 1
+				result[cell + 1] = 1
 	for box: Rect2 in _hole_boxes:
 		var first: Vector2i = Vector2i((box.position / step).floor())
 		var last: Vector2i = Vector2i((box.end / step).ceil())

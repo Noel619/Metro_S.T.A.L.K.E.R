@@ -12,6 +12,7 @@ const PAPER_COLOR: Color = Color("#F2E6CF")
 
 var _cover: ColorRect
 var _busy: bool = false
+var _host_left: bool = false
 
 
 func _ready() -> void:
@@ -38,14 +39,41 @@ func _go_to_everywhere(path: String) -> void:
 	if _busy:
 		return
 	_busy = true
+	_host_left = false
+	var guest: bool = not multiplayer.is_server()
+	if guest:
+		# Dejar de enviar el movimiento del jugador antes de que desaparezca en el
+		# anfitrión. Los objetos siguen recibiendo los últimos cambios del mundo.
+		var scene: Node = get_tree().current_scene
+		if scene != null:
+			for sync: MultiplayerSynchronizer in scene.find_children(
+				"*", "MultiplayerSynchronizer", true, false
+			):
+				if sync.is_multiplayer_authority():
+					sync.public_visibility = false
 	await _fade_to(1.0)
+	# El anfitrión retira primero el botín y los jugadores. La orden de cambiar
+	# viaja detrás de esas bajas en el mismo canal fiable, aunque el fundido de
+	# este equipo termine antes. Al desconectarse se vuelve a modo individual.
+	while guest and not _host_left and not multiplayer.is_server():
+		await get_tree().process_frame
 	var err: Error = get_tree().change_scene_to_file(path)
 	if err != OK:
 		push_error("No se pudo cargar la escena %s (%s)." % [path, error_string(err)])
+	if not guest and not multiplayer.get_peers().is_empty():
+		_release_scene.rpc()
+		var peer: ENetMultiplayerPeer = multiplayer.multiplayer_peer as ENetMultiplayerPeer
+		if peer != null:
+			peer.host.flush()
 	await get_tree().process_frame
 	await _fade_to(0.0)
 	_busy = false
 	scene_changed.emit(path)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _release_scene() -> void:
+	_host_left = true
 
 
 func _fade_to(alpha: float) -> void:

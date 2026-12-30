@@ -168,3 +168,37 @@ func _column(start: int, nx: int, ny: int, stride: int) -> PackedInt32Array:
 	for i: int in count:
 		result.append(start + i * stride)
 	return result
+
+
+## En los sectores con sótanos y bocas de paso se omiten celdas enteras de la
+## colisión. Hundir sus vértices levantaría paredes oblicuas dentro del túnel.
+func excavated_shape(
+	rect: Rect2, step: float, grid: PackedFloat32Array, cuts: Array[Rect2]
+) -> ConcavePolygonShape3D:
+	var n: int = grid_size(step)
+	var skip: Dictionary = {}
+	for cut: Rect2 in cuts:
+		var overlap: Rect2 = cut.intersection(rect)
+		if not overlap.has_area():
+			continue
+		var start: Vector2i = Vector2i((overlap.position - rect.position) / step)
+		var end: Vector2i = Vector2i((overlap.end - rect.position) / step)
+		for y: int in range(start.y, end.y):
+			for x: int in range(start.x, end.x):
+				skip[y * n + x] = true
+	var vertices: PackedVector3Array = []
+	var faces: PackedVector3Array = []
+	for j: int in n:
+		for i: int in n:
+			vertices.append(
+				Vector3(i * step - rect.size.x * 0.5, grid[j * n + i], rect.size.y * 0.5 - j * step)
+			)
+	for j: int in n - 1:
+		for i: int in n - 1:
+			var a: int = j * n + i
+			if not skip.has(a):
+				for index: int in [a, a + n, a + n + 1, a, a + n + 1, a + 1]:
+					faces.append(vertices[index])
+	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	return shape

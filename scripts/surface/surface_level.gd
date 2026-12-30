@@ -106,6 +106,9 @@ func _ready() -> void:
 	if Sortie.arriving != Sortie.UP and multiplayer.is_server():
 		# Abierta a mano para probarla: empieza a esa hora.
 		GameState.minute = hour * 60.0
+	NetSession.loading_city(true)
+	if not multiplayer.is_server():
+		_sync.acknowledged.connect(NetSession.loading_city.bind(false), CONNECT_ONE_SHOT)
 	plan = CityPlan.load_default()
 	city = City.new()
 	city.name = "Ciudad"
@@ -223,6 +226,7 @@ static func yaw_towards(direction: Vector2) -> float:
 
 func _start_as_host() -> void:
 	await _sync.wait()
+	NetSession.loading_city(false)
 	world.load_state({})
 	SaveSystem.restore_parked()
 	# Al llegar, la compuerta está cerrada: la cerró la guardia detrás del último.
